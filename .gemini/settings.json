@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "name": "jamia-guardrails",
+            "type": "command",
+            "command": "node .agents/scripts/pre-tool-guard.js --agent gemini",
+            "timeout": 10000
+          }
+        ]
+      }
+    ]
+  }
+}

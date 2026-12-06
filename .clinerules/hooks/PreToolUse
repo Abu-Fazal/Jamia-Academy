@@ -1,0 +1,7 @@
+#!/usr/bin/env node
+'use strict';
+
+const path = require('path');
+
+process.argv.push('--agent', 'cline');
+require(path.resolve(__dirname, '..', '..', '.agents', 'scripts', 'pre-tool-guard.js'));
