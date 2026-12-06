@@ -41,3 +41,5 @@ Read this file together with `state.md` before starting any task.
 | 2026-12-06 | Locked backend stack (Node/Express/Mongoose/Zod/Pino/Vercel) + 6 production safeguards; removed redundant `src/index.js` | Active |
 | 2026-12-06 | Final scope locked: strictly read-only certificate verification on pre-populated MongoDB; removed `scripts/` and all import/conversion features | Active |
 | 2026-12-06 | Locked feature-based backend folder structure (`bootstrap/`, `config/`, `features/certificate/`, `shared/`, `tests/`) | Active |
+| 2026-12-06 | Completed Chunk C1-1 & inspected `frontend/src/features/certificate/` (read-only): form sends `fullName`, `fatherName`, `phone`, `courseName`; noted frontend bugs in `certificate.data.js` (`Phone` key vs `phoneNumber`/`phone`, `type: "email"`, `required: true`) and missing `handleCertificateVerification` import in `CertificateCard.jsx` | Active |
+| 2026-12-06 | Confirmed MongoDB Atlas `jamia_academy.students` document shape: `{ fullName, fatherName, phone, courses: [{ name }] }` (multiple courses array, no required `normalized*` or `completedAt` fields) | Active |

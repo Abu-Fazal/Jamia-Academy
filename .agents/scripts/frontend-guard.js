@@ -22,6 +22,7 @@ const CMD_KEY_RE = /(commandline|command|cmd|script)/i;
 const FRONTEND_CMD_RE =
   /(?:^|[\s"'`=;(&|,\\/])(?:\.{1,2}[\\/]+)*frontend(?=$|[\\/]|[\s"'`;)&|,])/i;
 const WRITE_TOOL_RE = /^(write_file|edit_file|write|edit|multiedit|replace|replace_file_content|multi_replace_file_content|write_to_file|delete_file)$/i;
+const READ_ONLY_TOOL_RE = /^(read_file|view_file|list_dir|grep_search|find_by_name|read|grep|glob)$/i;
 
 function parseArgs(argv) {
   let agent = '';
@@ -168,27 +169,34 @@ function evaluate(payload) {
   if (!hitsFrontend) {
     return { decision: 'allow', reason: '' };
   }
-  const reason = WRITE_TOOL_RE.test(toolName) ? WRITE_BLOCK_REASON : READ_BLOCK_REASON;
+  if (READ_ONLY_TOOL_RE.test(toolName)) {
+    return { decision: 'force_ask', reason: READ_BLOCK_REASON };
+  }
+  const reason = WRITE_TOOL_RE.test(toolName)
+    ? WRITE_BLOCK_REASON
+    : `${READ_BLOCK_REASON} Terminal commands targeting frontend/ remain hard-blocked.`;
   return { decision: 'deny', reason };
 }
 
 function respond(agent, result) {
-  const blocked = result.decision !== 'allow';
+  const decision = result.decision || 'allow';
+  const blocked = decision !== 'allow';
   const reason = result.reason || '';
   switch (agent) {
     case 'antigravity':
       process.stdout.write(
-        JSON.stringify(blocked ? { decision: 'deny', reason } : { decision: 'allow' })
+        JSON.stringify(blocked ? { decision, reason } : { decision: 'allow' })
       );
       process.exit(0);
       break;
     case 'claude':
       if (blocked) {
+        const mapped = decision === 'force_ask' ? 'ask' : 'deny';
         process.stdout.write(
           JSON.stringify({
             hookSpecificOutput: {
               hookEventName: 'PreToolUse',
-              permissionDecision: 'deny',
+              permissionDecision: mapped,
               permissionDecisionReason: reason,
             },
           })
