@@ -1,0 +1,40 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(frontend/**)",
+      "Edit(frontend/**)",
+      "Write(frontend/**)",
+      "MultiEdit(frontend/**)",
+      "Grep(frontend/**)",
+      "Glob(frontend/**)",
+      "Read(.env)",
+      "Read(.env.*)",
+      "Edit(.env)",
+      "Edit(.env.*)",
+      "Write(.env)",
+      "Write(.env.*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(git pull:*)",
+      "Bash(git reset:*)",
+      "Bash(git checkout:*)",
+      "Bash(git clean:*)",
+      "Bash(gh:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .agents/scripts/pre-tool-guard.js --agent claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .agents/scripts/pre-tool-guard.js --agent qoder",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
