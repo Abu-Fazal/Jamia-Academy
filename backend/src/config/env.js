@@ -1,0 +1,47 @@
+import "dotenv/config";
+import { z } from "zod";
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  PORT: z.coerce.number().int().min(1).max(65535).default(5000),
+  MONGODB_URI: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val === "" || val.startsWith("mongodb://") || val.startsWith("mongodb+srv://"),
+      "MONGODB_URI must be a valid MongoDB connection string"
+    )
+    .default(""),
+  FRONTEND_ORIGIN: z.string().trim().default("http://localhost:5173"),
+});
+
+function parseOrigins(rawOrigins) {
+  return rawOrigins
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+}
+
+const parsed = envSchema.safeParse(process.env);
+
+if (!parsed.success) {
+  const details = parsed.error.issues
+    .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+    .join("; ");
+  throw new Error(`Invalid environment configuration: ${details}`);
+}
+
+const rawEnv = parsed.data;
+
+if (rawEnv.NODE_ENV === "production" && !rawEnv.MONGODB_URI) {
+  throw new Error("MONGODB_URI is required in production environment");
+}
+
+export const env = Object.freeze({
+  nodeEnv: rawEnv.NODE_ENV,
+  isProduction: rawEnv.NODE_ENV === "production",
+  isTest: rawEnv.NODE_ENV === "test",
+  port: rawEnv.PORT,
+  mongodbUri: rawEnv.MONGODB_URI,
+  frontendOrigins: Object.freeze(parseOrigins(rawEnv.FRONTEND_ORIGIN)),
+});

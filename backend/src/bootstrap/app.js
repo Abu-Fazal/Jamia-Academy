@@ -1,0 +1,26 @@
+import express from "express";
+import helmet from "helmet";
+import { createCorsMiddleware } from "../config/cors.js";
+import { errorMiddleware } from "../shared/middleware/error.middleware.js";
+import { notFoundMiddleware } from "../shared/middleware/not-found.middleware.js";
+import { createHttpLogger } from "../shared/utils/logger.js";
+import { registerModules } from "./register-modules.js";
+
+export function createApp(options = {}) {
+  const app = express();
+
+  app.set("trust proxy", 1);
+  app.disable("x-powered-by");
+
+  app.use(helmet());
+  app.use(createCorsMiddleware());
+  app.use(createHttpLogger());
+  app.use(express.json({ limit: "10kb" }));
+
+  registerModules(app, options);
+
+  app.use(notFoundMiddleware);
+  app.use(errorMiddleware);
+
+  return app;
+}
