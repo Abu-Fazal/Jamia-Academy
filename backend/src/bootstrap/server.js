@@ -1,7 +1,6 @@
 import {
   connectToDatabase,
   disconnectFromDatabase,
-  sanitizeDatabaseError,
 } from "../config/database.js";
 import { env } from "../config/env.js";
 import { logger } from "../shared/utils/logger.js";
@@ -17,19 +16,20 @@ export async function startServer(app) {
     await connectToDatabase();
     writeTerminalLine(process.stdout, "Database connected successfully (database: jamia_academy)");
     logger.info({ database: "jamia_academy" }, "Database connected successfully");
-  } catch (err) {
-    const safeReason = sanitizeDatabaseError(err);
-    writeTerminalLine(process.stderr, `Database connection failed: ${safeReason}`);
-    logger.error({ errName: err?.name, errMessage: safeReason }, "Database connection failed");
-    throw err;
-  }
-
-  const server = app.listen(env.port, () => {
+  } catch {
     writeTerminalLine(
       process.stdout,
-      `Server running on port ${env.port} successfully (http://localhost:${env.port})`
+      "Database offline: starting server without live MongoDB connection"
     );
-    logger.info({ port: env.port, env: env.nodeEnv }, "Server running successfully");
+    logger.info("Database offline: starting server without live MongoDB connection");
+  }
+
+  const server = app.listen(env.port, "0.0.0.0", () => {
+    writeTerminalLine(
+      process.stdout,
+      `Server running on port ${env.port} successfully (http://0.0.0.0:${env.port})`
+    );
+    logger.info({ port: env.port, host: "0.0.0.0", env: env.nodeEnv }, "Server running successfully");
   });
 
   server.on("error", (err) => {

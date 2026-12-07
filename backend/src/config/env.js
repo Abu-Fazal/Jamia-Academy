@@ -3,7 +3,7 @@ import { z } from "zod";
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  PORT: z.coerce.number().int().min(1).max(65535).default(5000),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   MONGODB_URI: z
     .string()
     .trim()
@@ -12,7 +12,7 @@ const envSchema = z.object({
       "MONGODB_URI must be a valid MongoDB connection string"
     )
     .default(""),
-  FRONTEND_ORIGIN: z.string().trim().default("http://localhost:5173"),
+  FRONTEND_ORIGIN: z.string().trim().default("http://localhost:3000,http://localhost:5173"),
 });
 
 function parseOrigins(rawOrigins) {
@@ -32,10 +32,6 @@ if (!parsed.success) {
 }
 
 const rawEnv = parsed.data;
-
-if (rawEnv.NODE_ENV === "production" && !rawEnv.MONGODB_URI) {
-  throw new Error("MONGODB_URI is required in production environment");
-}
 
 export const env = Object.freeze({
   nodeEnv: rawEnv.NODE_ENV,

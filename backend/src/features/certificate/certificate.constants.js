@@ -1,6 +1,6 @@
 export const NAME_PATTERN = /^[A-Za-z][A-Za-z\s.'-]{1,59}$/;
 export const PHONE_PATTERN = /^[6-9]\d{9}$/;
-export const COURSE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9\s.,&()'-]{1,79}$/;
+export const COURSE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9\s.,&()+'/-]{1,79}$/;
 
 export const CERTIFICATE_MESSAGES = Object.freeze({
   NOT_FOUND:

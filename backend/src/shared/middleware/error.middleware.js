@@ -35,6 +35,18 @@ export function errorMiddleware(err, _req, res, _next) {
     return;
   }
 
+  if (
+    err?.name === "MongooseError" ||
+    err?.name === "MongoNetworkError" ||
+    err?.message?.includes("buffering timed out")
+  ) {
+    res.status(HTTP_STATUS.SERVICE_UNAVAILABLE).json({
+      success: false,
+      message: "Service temporarily unavailable (database offline)",
+    });
+    return;
+  }
+
   const statusCode =
     err?.statusCode && Number.isInteger(err.statusCode)
       ? err.statusCode

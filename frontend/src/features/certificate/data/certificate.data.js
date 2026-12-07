@@ -21,11 +21,11 @@ export const BUTTON_TEXT = {
 };
 
 export const STATUS_MESSAGES = {
-  successTitle: "Request submitted",
+  successTitle: "Certificate Verified",
   successBody:
-    "Your details have been received. Verification will be available once the certificate database is connected.",
-  errorTitle: "Something went wrong",
-  errorBody: "We couldn't process that request. Please try again.",
+    "Your certificate has been verified against official Jamia Academy records.",
+  errorTitle: "Verification Error",
+  errorBody: "We couldn't process your verification request right now. Please try again.",
 };
 
 export const VALIDATION_MESSAGES = {
@@ -37,16 +37,14 @@ export const VALIDATION_MESSAGES = {
     required: "Father's name is required",
     invalid: "Enter a valid name",
   },
-
-  Phone: {
-    required: "Phone no is required",
-    invalid: "Enter a valid phone number",
+  phone: {
+    required: "Phone number is required",
+    invalid: "Enter a valid 10-digit phone number",
   },
   courseName: {
     required: "Course name is required",
     invalid: "Enter a valid course name",
   },
-
 };
 
 export const CERTIFICATE_FIELDS = [
@@ -73,9 +71,9 @@ export const CERTIFICATE_FIELDS = [
   {
     id: "phone",
     name: "phone",
-    label: "Phone",
+    label: "Phone (Optional)",
     type: "tel",
-    autoComplete: "email",
+    autoComplete: "tel",
     icon: FiPhone,
     direction: "top",
     required: false,

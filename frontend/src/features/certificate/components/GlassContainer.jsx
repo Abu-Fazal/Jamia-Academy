@@ -7,7 +7,7 @@ function GlassContainerBase({ children, className = "" }) {
 
   return (
     <div
-      className={`relative overflow-hidden rounded-[28px] border border-white/15 bg-white/[0.06] backdrop-blur-2xl shadow-[0_8px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.25),inset_0_-1px_0_rgba(0,0,0,0.2)] ${className}`}
+      className={`relative overflow-visible rounded-[28px] border border-white/15 bg-white/[0.06] backdrop-blur-2xl shadow-[0_8px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.25),inset_0_-1px_0_rgba(0,0,0,0.2)] ${className}`}
     >
       <div
         aria-hidden="true"
@@ -16,23 +16,24 @@ function GlassContainerBase({ children, className = "" }) {
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-1/2 rounded-t-[28px] bg-gradient-to-b from-white/15 to-transparent"
-      />
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[28px]"
+      >
+        <div className="absolute inset-x-0 top-0 h-1/2 rounded-t-[28px] bg-gradient-to-b from-white/15 to-transparent" />
 
-      {!prefersReducedMotion && (
-        <motion.div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/10 to-transparent"
-          initial={{ x: "-120%" }}
-          animate={{ x: "220%" }}
-          transition={{
-            duration: 4.5,
-            repeat: Infinity,
-            repeatDelay: 3,
-            ease: "easeInOut",
-          }}
-        />
-      )}
+        {!prefersReducedMotion && (
+          <motion.div
+            className="absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/10 to-transparent"
+            initial={{ x: "-120%" }}
+            animate={{ x: "220%" }}
+            transition={{
+              duration: 4.5,
+              repeat: Infinity,
+              repeatDelay: 3,
+              ease: "easeInOut",
+            }}
+          />
+        )}
+      </div>
 
       <div className="relative z-10">{children}</div>
     </div>
