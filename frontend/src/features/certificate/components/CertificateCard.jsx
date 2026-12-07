@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+﻿import { useCallback, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { GlassContainer } from "./GlassContainer";
 import { FormFields } from "./FormFields";
@@ -9,6 +9,10 @@ import {
 } from "../data/certificate.data";
 import { validateCertificateField, validateCertificateForm, isCertificateFormValid, sanitizeCertificateFormData } from "../utils/validation";
 import { certCardVariants } from "../motion/certificate.motion";
+import { SuccessPage } from "./states/SuccessPage";
+import { NotFoundPage } from "./states/NotFoundPage";
+import { ErrorPage } from "./states/ErrorPage";
+import { LoadingPage } from "./states/LoadingPage";
 
 // New: API base URL from environment variable
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "/";
@@ -22,7 +26,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "/";
  */
 async function handleCertificateVerification(formData) {
   try {
-    const response = await fetch(`${API_BASE_URL}api/certificates/verify`, {
+    const response = await fetch(`${API_BASE_URL}/api/certificates/verify`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -37,7 +41,7 @@ async function handleCertificateVerification(formData) {
     }
 
     return {
-      success: data.verified === true,
+      success: data.success === true,
       data: data.data || {},
       message: data.message || "",
     };
@@ -55,8 +59,11 @@ export function CertificateCard() {
   const [formData, setFormData] = useState(INITIAL_FORM_STATE);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [status, setStatus] = useState(null); // 'success' | 'error' | null
+  const [status, setStatus] = useState(null); // 'success' | 'error' | 'not-found' | null
   const [successData, setSuccessData] = useState({}); // To store verified student data
+  const [notFoundData, setNotFoundData] = useState({}); // To store not-found info
+  const [errorMessage, setErrorMessage] = useState("");
+  const [enteredFullName, setEnteredFullName] = useState("");
 
   const handleChange = useCallback((event) => {
     const { name, value } = event.target;
@@ -94,13 +101,22 @@ export function CertificateCard() {
       try {
         const cleanData = sanitizeCertificateFormData(formData);
         const response = await handleCertificateVerification(cleanData);
-        
+
         if (response.success && response.data.fullName) {
           setStatus("success");
-          // Store the success data for display in the UI
           setSuccessData(response.data);
+          setFormData({ fullName: "", fatherName: "", phone: "", courseName: "" });
+          setErrors({});
+        } else if (!response.success && response.data?.fullName === undefined) {
+          setStatus("not-found");
+          setNotFoundData({
+            message: response.message || "Student record not found",
+            fullName: formData.fullName,
+            courseName: formData.courseName,
+          });
         } else {
           setStatus("error");
+          setErrorMessage(response.message || "Verification failed");
         }
       } catch {
         setStatus("error");
@@ -163,3 +179,4 @@ export function CertificateCard() {
     </motion.div>
   );
 }
+

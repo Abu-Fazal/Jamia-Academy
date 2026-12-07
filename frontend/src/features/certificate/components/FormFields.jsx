@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { CERTIFICATE_FIELDS } from "../data/certificate.data";
 import { certFieldsContainerVariants } from "../motion/certificate.motion";
 import { AnimatedInput } from "./AnimatedInput";
+import { SearchableDropdown } from "./SearchableDropdown";
 
 function FormFieldsBase({ formData, errors, onChange, onBlur, disabled }) {
   return (
@@ -12,17 +13,32 @@ function FormFieldsBase({ formData, errors, onChange, onBlur, disabled }) {
       animate="visible"
       className="flex flex-col gap-4"
     >
-      {CERTIFICATE_FIELDS.map((field) => (
-        <AnimatedInput
-          key={field.id}
-          field={field}
-          value={formData[field.name]}
-          error={errors[field.name]}
-          onChange={onChange}
-          onBlur={onBlur}
-          disabled={disabled}
-        />
-      ))}
+      {CERTIFICATE_FIELDS.map((field) => {
+        if (field.type === "select") {
+          return (
+            <SearchableDropdown
+              key={field.id}
+              options={field.options || []}
+              value={formData[field.name] || ""}
+              label={field.label}
+              onChange={(val) => onChange({ target: { name: field.name, value: val } })}
+              error={errors[field.name]}
+              disabled={disabled}
+            />
+          );
+        }
+        return (
+          <AnimatedInput
+            key={field.id}
+            field={field}
+            value={formData[field.name]}
+            error={errors[field.name]}
+            onChange={onChange}
+            onBlur={onBlur}
+            disabled={disabled}
+          />
+        );
+      })}
     </motion.div>
   );
 }
