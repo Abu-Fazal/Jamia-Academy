@@ -20,7 +20,7 @@ const validators = {
   phone: (value) => {
     const trimmed = value.trim();
 
-    if (!trimmed) return VALIDATION_MESSAGES.phone.required;
+    if (!trimmed) return "";
     if (!PHONE_PATTERN.test(trimmed)) {
       return VALIDATION_MESSAGES.Phone.invalid;
     }
