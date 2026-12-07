@@ -73,11 +73,11 @@ export const CERTIFICATE_FIELDS = [
     id: "phone",
     name: "phone",
     label: "Phone",
-    type: "email",
+    type: "tel",
     autoComplete: "email",
     icon: FiPhone,
     direction: "top",
-    required: true,
+    required: false,
   },
   {
     id: "courseName",
