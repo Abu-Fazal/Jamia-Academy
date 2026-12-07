@@ -17,12 +17,12 @@ const validators = {
     if (!NAME_PATTERN.test(trimmed)) return VALIDATION_MESSAGES.fatherName.invalid;
     return "";
   },
-  phoneNumber: (value) => {
+  phone: (value) => {
     const trimmed = value.trim();
 
-    if (!trimmed) return VALIDATION_MESSAGES.phoneNumber.required;
+    if (!trimmed) return "";
     if (!PHONE_PATTERN.test(trimmed)) {
-      return VALIDATION_MESSAGES.phoneNumber.invalid;
+      return VALIDATION_MESSAGES.Phone.invalid;
     }
     return "";
   },
