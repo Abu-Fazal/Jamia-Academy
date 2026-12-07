@@ -79,3 +79,65 @@ export const certSpinnerTransition = {
   ease: "linear",
   duration: 0.9,
 };
+
+export const certDropdownVariants = {
+  hidden: { opacity: 0, y: -8, scale: 0.98 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.22, ease: CERT_EASE_PREMIUM },
+  },
+  exit: {
+    opacity: 0,
+    y: -6,
+    scale: 0.98,
+    transition: { duration: 0.16, ease: "easeIn" },
+  },
+};
+
+export function getCertResultContainerVariants(reducedMotion = false) {
+  return {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: reducedMotion ? 0 : 0.09,
+        delayChildren: reducedMotion ? 0 : 0.08,
+      },
+    },
+  };
+}
+
+export function getCertResultItemVariants(reducedMotion = false) {
+  return {
+    hidden: {
+      opacity: 0,
+      y: reducedMotion ? 0 : 20,
+      filter: reducedMotion ? "none" : "blur(6px)",
+    },
+    visible: {
+      opacity: 1,
+      y: 0,
+      filter: "blur(0px)",
+      transition: { duration: reducedMotion ? 0.2 : 0.55, ease: CERT_EASE_PREMIUM },
+    },
+  };
+}
+
+export function getCertResultBadgeVariants(reducedMotion = false) {
+  return {
+    hidden: {
+      opacity: 0,
+      scale: reducedMotion ? 1 : 0.72,
+    },
+    visible: {
+      opacity: 1,
+      scale: 1,
+      transition: {
+        duration: reducedMotion ? 0.2 : 0.6,
+        ease: CERT_EASE_PREMIUM,
+      },
+    },
+  };
+}

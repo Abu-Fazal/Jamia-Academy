@@ -3,6 +3,7 @@ import { env } from "./env.js";
 
 mongoose.set("strictQuery", true);
 mongoose.set("sanitizeFilter", true);
+mongoose.set("bufferCommands", false);
 
 const globalCache = globalThis.__jamiaMongooseCache || {
   conn: null,
@@ -24,22 +25,22 @@ export function sanitizeDatabaseError(err) {
   return raw.replace(/mongodb(?:\+srv)?:\/\/[^@\s]+@/gi, "mongodb://[REDACTED]@");
 }
 
+function isPlaceholderMongoUri(uri) {
+  return typeof uri === "string" && /[<>]/.test(uri);
+}
+
 function attachConnectionListeners() {
   if (globalCache.listenersAttached) {
     return;
   }
   globalCache.listenersAttached = true;
 
-  mongoose.connection.on("error", (err) => {
-    if (!env.isTest) {
-      process.stderr.write(`Database connection error: ${sanitizeDatabaseError(err)}\n`);
-    }
+  mongoose.connection.on("error", () => {
+    // Handled by connectToDatabase promise rejection and service-level error handling
   });
 
   mongoose.connection.on("disconnected", () => {
-    if (!env.isTest) {
-      process.stderr.write("Database disconnected\n");
-    }
+    // Handled by getDatabaseHealth and request-time reconnection
   });
 }
 
@@ -49,7 +50,7 @@ export async function connectToDatabase(uriOverride) {
   }
 
   const uri = uriOverride || env.mongodbUri;
-  if (!uri) {
+  if (!uri || isPlaceholderMongoUri(uri)) {
     throw new Error("MONGODB_URI is not configured");
   }
 

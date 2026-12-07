@@ -18,10 +18,15 @@ function FormFieldsBase({ formData, errors, onChange, onBlur, disabled }) {
           return (
             <SearchableDropdown
               key={field.id}
+              id={field.id}
+              name={field.name}
               options={field.options || []}
               value={formData[field.name] || ""}
               label={field.label}
-              onChange={(val) => onChange({ target: { name: field.name, value: val } })}
+              direction={field.direction}
+              required={field.required}
+              onChange={onChange}
+              onBlur={onBlur}
               error={errors[field.name]}
               disabled={disabled}
             />
