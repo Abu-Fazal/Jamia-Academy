@@ -5,6 +5,7 @@ import {
   FiPhone,
 } from "react-icons/fi";
 import { FaGraduationCap } from "react-icons/fa";
+import { courseOptions } from "./courseOptions";
 
 export const PAGE_CONTENT = {
   title: "Certificate Verification",
@@ -83,11 +84,12 @@ export const CERTIFICATE_FIELDS = [
     id: "courseName",
     name: "courseName",
     label: "Course Name",
-    type: "text",
+    type: "select",
     autoComplete: "off",
     icon: FaGraduationCap,
     direction: "bottom",
     required: true,
+    options: courseOptions,
   },
 ];
 
