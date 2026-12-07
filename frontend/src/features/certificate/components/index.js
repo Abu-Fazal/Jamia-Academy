@@ -7,6 +7,7 @@ export { PageHeading } from "./PageHeading";
 export { FormFields } from "./FormFields";
 export { LoadingSpinner } from "./LoadingSpinner";
 export { SearchableDropdown } from "./SearchableDropdown";
+export { LoadingPage } from "./states/LoadingPage";
 export { SuccessPage } from "./states/SuccessPage";
 export { NotFoundPage } from "./states/NotFoundPage";
 export { ErrorPage } from "./states/ErrorPage";

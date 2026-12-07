@@ -2,7 +2,7 @@ import { VALIDATION_MESSAGES } from "../data/certificate.data";
 
 const NAME_PATTERN = /^[A-Za-z][A-Za-z\s.'-]{1,59}$/;
 const PHONE_PATTERN = /^[6-9]\d{9}$/;
-const COURSE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9\s.,&()+'/-]{1,79}$/;
+const COURSE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9\s.,&()'-]{1,79}$/;
 
 function normalizeSpaces(value) {
   return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";

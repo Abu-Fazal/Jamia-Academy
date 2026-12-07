@@ -14,15 +14,9 @@ const GalleryPage = lazy(() => import("../pages/GalleryPage"));
 const ContactPage = lazy(() => import("../pages/ContactPage"));
 const LoginPage = lazy(() => import("../pages/LoginPage"));
 const CertificatePage = lazy(() => import("../pages/CertificatePage"));
-const CertificateSuccessPage = lazy(() =>
-  import("../features/certificate/components/states/SuccessPage")
-);
-const CertificateNotFoundPage = lazy(() =>
-  import("../features/certificate/components/states/NotFoundPage")
-);
-const CertificateErrorPage = lazy(() =>
-  import("../features/certificate/components/states/ErrorPage")
-);
+const CertificateSuccessPage = lazy(() => import("../pages/CertificateSuccessPage"));
+const CertificateNotFoundPage = lazy(() => import("../pages/CertificateNotFoundPage"));
+const CertificateErrorPage = lazy(() => import("../pages/CertificateErrorPage"));
 const NotFoundPage = lazy(() => import("../pages/NotFoundPage"));
 
 export default function App() {

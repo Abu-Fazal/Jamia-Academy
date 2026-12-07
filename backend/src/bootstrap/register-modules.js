@@ -3,16 +3,7 @@ import { createCertificateRouter } from "../features/certificate/certificate.rou
 import { HTTP_STATUS } from "../shared/constants/http-status.js";
 
 export function registerModules(app, options = {}) {
-  if (!options.hasFrontendBuild) {
-    app.get("/", (_req, res) => {
-      res.status(HTTP_STATUS.OK).json({
-        success: true,
-        message: "Jamia Academy Certificate Verification API is running",
-      });
-    });
-  }
-
-  app.get("/api", (_req, res) => {
+  app.get("/", (_req, res) => {
     res.status(HTTP_STATUS.OK).json({
       success: true,
       message: "Jamia Academy Certificate Verification API is running",

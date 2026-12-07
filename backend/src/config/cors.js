@@ -1,31 +1,24 @@
 import cors from "cors";
 import { env } from "./env.js";
 
-function isSameOrigin(origin, req) {
-  const requestHost = req.get("x-forwarded-host") || req.get("host");
-  if (!requestHost) {
-    return false;
-  }
-  try {
-    const parsedOrigin = new URL(origin);
-    return parsedOrigin.host === requestHost.split(",")[0].trim();
-  } catch {
-    return false;
-  }
-}
-
-function isOriginAllowed(origin, req) {
+function isOriginAllowed(origin) {
   if (!origin) {
     return true;
   }
   const normalized = origin.trim().replace(/\/+$/, "");
-  if (env.frontendOrigins.includes(normalized)) {
-    return true;
-  }
-  return Boolean(req && isSameOrigin(normalized, req));
+  return env.frontendOrigins.includes(normalized);
 }
 
 export const corsOptions = {
+  origin(origin, callback) {
+    if (isOriginAllowed(origin)) {
+      callback(null, true);
+      return;
+    }
+    const err = new Error("CORS policy: origin not allowed");
+    err.statusCode = 403;
+    callback(err);
+  },
   methods: ["GET", "POST", "OPTIONS"],
   allowedHeaders: ["Content-Type"],
   credentials: false,
@@ -33,14 +26,5 @@ export const corsOptions = {
 };
 
 export function createCorsMiddleware() {
-  return cors((req, callback) => {
-    const origin = req.get("origin");
-    if (isOriginAllowed(origin, req)) {
-      callback(null, { ...corsOptions, origin: true });
-      return;
-    }
-    const err = new Error("CORS policy: origin not allowed");
-    err.statusCode = 403;
-    callback(err);
-  });
+  return cors(corsOptions);
 }
