@@ -5,7 +5,7 @@ Current execution state and task handoff log. Every agent and subagent must read
 ## Current Snapshot
 
 - **Active Phase**: Phase 1 - Backend Implementation Complete (`C1-1` to `C1-5` Done)
-- **Current Focus**: Complete feature-based backend implemented, formatted, linted, and tested (`19` passed, `1` skipped without `TEST_MONGODB_URI`)
+- **Current Focus**: Complete feature-based backend implemented, formatted, linted, and tested (`19` passed, `1` skipped without `TEST_MONGODB_URI`); certificate course dropdown upgraded to a full-screen, body-locked overlay with teal-themed scrollbar
 - **Blocked / Waiting On**: User to configure `.env` (`MONGODB_URI`, `FRONTEND_ORIGIN`) and decide on Chunk C1-6 frontend `/certificate` integration
 - **Next Exact Step**: Review frontend `/certificate` integration fixes (user-applied or with explicit permission) and test against live MongoDB Atlas test database
 
@@ -24,6 +24,13 @@ Current execution state and task handoff log. Every agent and subagent must read
 | C1-6 | Frontend `/certificate` integration review | TODO | Read-only findings logged in `memory.md`; frontend remains locked |
 
 ## Recent Agent Work Reports
+
+### 2026-12-08 - Certificate Course Dropdown Full-Screen Overlay
+- **Completed**: Rewrote `frontend/src/features/certificate/components/SearchableDropdown.jsx` as a portal-based full-screen course picker. Added body scroll lock via existing `useLockBodyScroll` plus Lenis stop/start, independent list scrolling with `data-lenis-prevent`, focus management, Tab focus trap, Arrow key navigation, Enter selection, Escape and backdrop close, and focus restore to the trigger.
+- **Themed scrollbar**: Applied the certificate palette to the course list (`#2A9D8F` to `#5CC9BD` thumb gradient, `#F4A261` hover fallback, thin width) so it matches the glass box and highlight colors instead of the default white scrollbar.
+- **Motion**: Added `getCertOverlayVariants` and `getCertOverlayPanelVariants` in `frontend/src/features/certificate/motion/certificate.motion.js` with reduced-motion support.
+- **Verified**: `npm run build` passes. Dev-server runtime checks confirmed full-viewport overlay, body lock/unlock, list scroll, search filter, mouse and keyboard selection, Escape close, and zero console errors. Targeted ESLint reports only the pre-existing repo-wide `motion` JSX false positive.
+- **Frontend Status**: Only the two approved certificate files were modified; no other frontend files touched.
 
 ### 2026-12-06 - Backend Complete (Chunks C1-1 to C1-5)
 - **Completed**: Built the full feature-based read-only certificate verification backend (`src/config/`, `src/shared/`, `src/features/certificate/`, `src/bootstrap/`, `src/index.js`, `tests/`, `vercel.json`). Added explicit startup terminal messages for DB connect success, DB failure reason (credential-sanitized), and server running port, plus `GET /` status route, `405` handler for non-POST requests to `/api/certificates/verify`, and updated `src/config/cors.js` to allow direct no-Origin health/status requests in production. Verified `npm run lint`, `npm run format:check`, and `npm test` (19 passed, 0 failed, 1 skipped without `TEST_MONGODB_URI`).
