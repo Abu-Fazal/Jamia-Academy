@@ -96,6 +96,54 @@ export const certDropdownVariants = {
   },
 };
 
+export function getCertOverlayVariants(reducedMotion = false) {
+  return {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        duration: reducedMotion ? 0.12 : 0.24,
+        ease: CERT_EASE_PREMIUM,
+      },
+    },
+    exit: {
+      opacity: 0,
+      transition: {
+        duration: reducedMotion ? 0.1 : 0.18,
+        ease: "easeIn",
+      },
+    },
+  };
+}
+
+export function getCertOverlayPanelVariants(reducedMotion = false) {
+  return {
+    hidden: {
+      opacity: 0,
+      y: reducedMotion ? 0 : 20,
+      scale: reducedMotion ? 1 : 0.985,
+    },
+    visible: {
+      opacity: 1,
+      y: 0,
+      scale: 1,
+      transition: {
+        duration: reducedMotion ? 0.14 : 0.32,
+        ease: CERT_EASE_PREMIUM,
+      },
+    },
+    exit: {
+      opacity: 0,
+      y: reducedMotion ? 0 : 12,
+      scale: reducedMotion ? 1 : 0.99,
+      transition: {
+        duration: reducedMotion ? 0.1 : 0.18,
+        ease: "easeIn",
+      },
+    },
+  };
+}
+
 export function getCertResultContainerVariants(reducedMotion = false) {
   return {
     hidden: { opacity: 0 },
