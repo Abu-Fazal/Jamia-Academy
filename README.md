@@ -119,7 +119,7 @@ The course list covers a lot of ground: **basic and advanced computer courses, T
 │  /certificate form           │
 └──────────────┬───────────────┘
                │ HTTPS JSON
-               │ POST /api/certificates/verify
+               │ POST /api/v1/certificates/verify
                ▼
 ┌──────────────────────────────┐
 │  Backend (Node + Express)    │
@@ -214,7 +214,7 @@ Returns API health and database connection state.
 
 > On Vercel the database connects lazily on the first request, so `connected` may be `false` immediately after a cold start. This is expected serverless behavior.
 
-### `POST /api/certificates/verify`
+### `POST /api/v1/certificates/verify`
 
 Verifies a student certificate record.
 
@@ -694,7 +694,7 @@ The project uses **two Vercel projects** built from the same repository.
 - After deployment, verify:
   - `GET /` returns the running message
   - `GET /api/health` returns `status: ok`
-  - `POST /api/certificates/verify` returns `200` for a known student and `404` for an unknown student
+  - `POST /api/v1/certificates/verify` returns `200` for a known student and `404` for an unknown student
   - The frontend `/certificate` form sends its request to the backend URL with no CORS errors
 
 ---

@@ -63,7 +63,7 @@ export const CERTIFICATE_FIELDS = [
   {
     id: "fatherName",
     name: "fatherName",
-    label: "Father Name",
+    label: "Father/Guardian Name",
     type: "text",
     autoComplete: "off",
     icon: FiUsers,

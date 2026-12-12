@@ -11,7 +11,22 @@ const envSchema = z.object({
       (val) => val.startsWith("mongodb://") || val.startsWith("mongodb+srv://"),
       "MONGODB_URI must be a valid MongoDB connection string"
     ),
-  FRONTEND_ORIGIN: z.string().trim().default("http://localhost:5173"),
+  FRONTEND_ORIGIN: z
+    .string()
+    .trim()
+    .default(
+      [
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:5174",
+        "https://jamia-academy-product.vercel.app",
+        "https://jamiaacademy.in",
+        "https://www.jamiaacademy.in",
+        "https://jamiaacademy.com",
+        "https://www.jamiaacademy.com",
+      ].join(",")
+    ),
 });
 
 function parseOrigins(rawOrigins) {

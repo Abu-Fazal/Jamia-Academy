@@ -1,6 +1,5 @@
 import express from "express";
 import helmet from "helmet";
-import { createCorsMiddleware } from "../config/cors.js";
 import { errorMiddleware } from "../shared/middleware/error.middleware.js";
 import { notFoundMiddleware } from "../shared/middleware/not-found.middleware.js";
 import { createHttpLogger } from "../shared/utils/logger.js";
@@ -25,7 +24,6 @@ export function createApp(options = {}) {
       },
     })
   );
-  app.use(createCorsMiddleware());
   app.use(createHttpLogger());
   app.use(express.json({ limit: "10kb" }));
 

@@ -2,6 +2,8 @@ import cors from "cors";
 import { env } from "./env.js";
 
 function isOriginAllowed(origin) {
+  // Strict browser-origin policy: only allowlisted origins may call the
+  // verification API. Requests without an Origin header are rejected here.
   if (!origin) {
     return false;
   }

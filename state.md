@@ -4,10 +4,10 @@ Current execution state and task handoff log. Every agent and subagent must read
 
 ## Current Snapshot
 
-- **Active Phase**: Phase 1 - Backend Implementation Complete (`C1-1` to `C1-5` Done)
-- **Current Focus**: Complete feature-based backend implemented, formatted, linted, and tested (`19` passed, `1` skipped without `TEST_MONGODB_URI`); certificate course dropdown upgraded to a full-screen, body-locked overlay with teal-themed scrollbar
-- **Blocked / Waiting On**: User to configure `.env` (`MONGODB_URI`, `FRONTEND_ORIGIN`) and decide on Chunk C1-6 frontend `/certificate` integration
-- **Next Exact Step**: Review frontend `/certificate` integration fixes (user-applied or with explicit permission) and test against live MongoDB Atlas test database
+- **Active Phase**: Phase 2 - Full Stack Production Hardening (`C1-1` to `C1-6` Done)
+- **Current Focus**: CORS direct access fix and v1 API alignment: no-Origin requests now return `200` for `/` and `/api/health`, allowlist stays enforced, README and root docs use `/api/v1/certificates/verify`
+- **Blocked / Waiting On**: User to commit, push, and redeploy backend on Vercel so the CORS fix reaches production
+- **Next Exact Step**: Redeploy backend, then confirm direct `GET /` and `GET /api/health` return `200` on Vercel and the frontend `/certificate` flow still works
 
 ## Small-Chunk Roadmap
 
@@ -21,9 +21,18 @@ Current execution state and task handoff log. Every agent and subagent must read
 | C1-3 | `src/features/certificate/` (model, utils, validator, repo, service, controller, routes) | DONE | 9 files created; strictly read-only MongoDB queries, Zod strict validation, exact normalized match |
 | C1-4 | `src/bootstrap/` (`app.js`, `server.js`, `register-modules.js`) & `src/index.js` | DONE | Express app, `GET /api/health`, `trust proxy`, Helmet, CORS, `10kb` JSON limit, Vercel default export |
 | C1-5 | Unit & integration tests (`features/certificate/tests/` & `tests/`) | DONE | 4 test files; 19/19 active tests pass, 1 live-DB test skipped (`TEST_MONGODB_URI` unset) |
-| C1-6 | Frontend `/certificate` integration review | TODO | Read-only findings logged in `memory.md`; frontend remains locked |
+| C1-6 | Frontend `/certificate` integration review | DONE | Frontend now calls `POST /api/v1/certificates/verify`; live and local flows verified |
 
 ## Recent Agent Work Reports
+
+### 2026-12-12 - Strict CORS with Direct Status Access
+- **Completed**: Kept `backend/src/config/cors.js` strict: requests without an `Origin` header are still rejected with `403`, and only allowlisted origins may call the verification API.
+- **Scoped CORS**: Removed the global CORS middleware from `app.js` and mounted it only on `/api/v1/certificates` in `register-modules.js`. `GET /` and `GET /api/health` now bypass CORS entirely, so direct browser checks and uptime monitors get `200` without weakening API security.
+- **Origin defaults**: Expanded the `FRONTEND_ORIGIN` default list in `backend/src/config/env.js` to cover `localhost` and `127.0.0.1` on ports `5173` and `5174`, plus the Vercel, `.in`, and `.com` domains. Removed a leftover debug `console.log` and fixed indentation.
+- **Route alignment**: Updated the `405` message in `certificate.routes.js`, the route test name, root `memory.md`, and three README references from `/api/certificates/verify` to `/api/v1/certificates/verify`.
+- **Tests added**: Integration coverage for no-Origin status and health checks, allowlisted origin on the verification API, blocked unknown origins, and blocked no-Origin verification requests.
+- **Verified**: `npm test` passes with `23` passed, `0` failed, `1` skipped without `TEST_MONGODB_URI`. `npm run lint` is clean.
+- **Deployment Note**: Production Vercel backend still runs the previous build until the user commits, pushes, and redeploys.
 
 ### 2026-12-08 - Certificate Course Dropdown Full-Screen Overlay
 - **Completed**: Rewrote `frontend/src/features/certificate/components/SearchableDropdown.jsx` as a portal-based full-screen course picker. Added body scroll lock via existing `useLockBodyScroll` plus Lenis stop/start, independent list scrolling with `data-lenis-prevent`, focus management, Tab focus trap, Arrow key navigation, Enter selection, Escape and backdrop close, and focus restore to the trigger.
