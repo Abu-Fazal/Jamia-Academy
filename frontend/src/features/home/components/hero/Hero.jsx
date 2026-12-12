@@ -46,8 +46,6 @@ const Hero = () => {
           slide={activeSlide}
           isFirst={activeIndex === 0}
           prefersReducedMotion={prefersReducedMotion}
-          onVideoEnded={goToNext}
-
         />
       </AnimatePresence>
 

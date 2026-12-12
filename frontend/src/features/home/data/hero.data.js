@@ -1,27 +1,23 @@
-import video from "../../../assets/images/home/hero/video.webm";
+import img1 from "../../../assets/images/home/hero/4.webp";
 import img2 from "../../../assets/images/home/hero/1.webp";
 import img3 from "../../../assets/images/home/hero/2.webp";
 import img4 from "../../../assets/images/home/hero/3.webp";
-import img5 from "../../../assets/images/home/hero/4.webp";
 
-import mobileVideo from "../../../assets/images/home/hero/mobileVideo.webm";
+import mobile1 from "../../../assets/images/home/hero/mobileImg4.webp";
 import mobile2 from "../../../assets/images/home/hero/mobileImg1.webp";
 import mobile3 from "../../../assets/images/home/hero/mobileImg2.webp";
 import mobile4 from "../../../assets/images/home/hero/mobileImg3.webp";
-import mobile5 from "../../../assets/images/home/hero/mobileImg4.webp";
 
 
 export const heroSlides = [
-  {
+    {
     id: "hero-slide-1",
-    type: "video",
-    image: video,
-    imageMobile: mobileVideo,
-    alt: "Students receiving educational opportunities at Jamia Academy",
-
     badge: "100% free for orphans",
-  },
 
+    image: img1,
+    imageMobile: mobile1,
+    alt: "Students developing professional and digital skills at Jamia Academy",
+  },
   {
     id: "hero-slide-2",
     image: img2,
@@ -87,14 +83,5 @@ export const heroSlides = [
     },
 
   },
-
-  {
-    id: "hero-slide-5",
-    badge: "100% free for orphans",
-
-    image: img5,
-    imageMobile: mobile5,
-    alt: "Students developing professional and digital skills at Jamia Academy",
-  }
 
 ];
