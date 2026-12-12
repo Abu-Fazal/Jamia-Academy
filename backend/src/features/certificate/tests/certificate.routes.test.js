@@ -197,7 +197,7 @@ describe("certificate.routes", () => {
     }
   });
 
-  it("returns 405 when GET is used on /api/certificates/verify", async () => {
+  it("returns 405 when GET is used on /api/v1/certificates/verify", async () => {
     const app = buildTestApp();
     const res = await request(app)
       .get("/api/v1/certificates/verify")

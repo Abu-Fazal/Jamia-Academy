@@ -17,7 +17,7 @@ Read this file together with `state.md` before starting any task.
 - **Database**: MongoDB Atlas (`jamia_academy` database, `students` collection) with Mongoose and serverless connection reuse
 - **Validation & Security**: Zod, Helmet, CORS (`config/cors.js`), `express-rate-limit`, `dotenv`, `app.set('trust proxy', 1)`, `10kb` JSON payload cap, NoSQL operator key protection, Vercel Firewall rate-limit recommended in production
 - **Logging & Errors**: `pino` + `pino-http` (`shared/utils/logger.js`) with strict PII/header redaction + `shared/middleware/error.middleware.js` + `not-found.middleware.js`
-- **API Scope (Strict)**: Only `POST /api/certificates/verify` and minimal `GET /api/health` (no auth, admin, CRUD, PDF, Redis, import/export, or data conversion)
+- **API Scope (Strict)**: Only `POST /api/v1/certificates/verify` and minimal `GET /api/health` (no auth, admin, CRUD, PDF, Redis, import/export, or data conversion)
 - **Database Access Mode**: Strictly read-only queries (`certificate.repository.js`) against pre-populated `jamia_academy.students` (no scripts, no migrations, no Excel/JSON conversion, no student writes)
 - **Testing & Quality**: `node:test`, `supertest`, MongoDB test database (`tests/setup/test-database.js`, `features/certificate/tests/`, `tests/integration/`), ESLint + Prettier (backend only)
 - **Deployment**: Separate Vercel project with `backend/` as Root Directory (`backend/vercel.json` at backend root)
@@ -43,3 +43,5 @@ Read this file together with `state.md` before starting any task.
 | 2026-12-06 | Locked feature-based backend folder structure (`bootstrap/`, `config/`, `features/certificate/`, `shared/`, `tests/`) | Active |
 | 2026-12-06 | Completed Chunk C1-1 & inspected `frontend/src/features/certificate/` (read-only): form sends `fullName`, `fatherName`, `phone`, `courseName`; noted frontend bugs in `certificate.data.js` (`Phone` key vs `phoneNumber`/`phone`, `type: "email"`, `required: true`) and missing `handleCertificateVerification` import in `CertificateCard.jsx` | Active |
 | 2026-12-06 | Confirmed MongoDB Atlas `jamia_academy.students` document shape: `{ fullName, fatherName, phone, courses: [{ name }] }` (multiple courses array, no required `normalized*` or `completedAt` fields) | Active |
+| 2026-12-12 | CORS stays strict on the verification API (`Origin` required and allowlisted); status and health routes bypass CORS so direct checks return `200` | Active |
+| 2026-12-12 | Public verification route locked to `POST /api/v1/certificates/verify`; all docs and messages aligned to v1 | Active |

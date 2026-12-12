@@ -17,7 +17,7 @@ export function createCertificateRouter({
     .all((_req, _res, next) => {
       next(
         new AppError(
-          "Method not allowed. Use POST /api/certificates/verify",
+          "Method not allowed. Use POST /api/v1/certificates/verify",
           HTTP_STATUS.METHOD_NOT_ALLOWED,
           "METHOD_NOT_ALLOWED"
         )
