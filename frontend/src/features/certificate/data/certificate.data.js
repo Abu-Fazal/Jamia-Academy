@@ -2,7 +2,6 @@
 import {
   FiUser,
   FiUsers,
-  FiPhone,
 } from "react-icons/fi";
 import { FaGraduationCap } from "react-icons/fa";
 import { courseOptions } from "./courseOptions";
@@ -37,11 +36,6 @@ export const VALIDATION_MESSAGES = {
     required: "Father's name is required",
     invalid: "Enter a valid name",
   },
-
-  phone: {
-    required: "Phone no is required",
-    invalid: "Enter a valid 10-digit phone number",
-  },
   courseName: {
     required: "Course name is required",
     invalid: "Enter a valid course name",
@@ -69,16 +63,6 @@ export const CERTIFICATE_FIELDS = [
     icon: FiUsers,
     direction: "left",
     required: true,
-  },
-  {
-    id: "phone",
-    name: "phone",
-    label: "Phone (Optional)",
-    type: "tel",
-    autoComplete: "tel",
-    icon: FiPhone,
-    direction: "top",
-    required: false,
   },
   {
     id: "courseName",

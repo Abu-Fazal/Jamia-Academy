@@ -5,9 +5,9 @@ Current execution state and task handoff log. Every agent and subagent must read
 ## Current Snapshot
 
 - **Active Phase**: Phase 2 - Full Stack Production Hardening (`C1-1` to `C1-6` Done)
-- **Current Focus**: CORS direct access fix and v1 API alignment: no-Origin requests now return `200` for `/` and `/api/health`, allowlist stays enforced, README and root docs use `/api/v1/certificates/verify`
-- **Blocked / Waiting On**: User to commit, push, and redeploy backend on Vercel so the CORS fix reaches production
-- **Next Exact Step**: Redeploy backend, then confirm direct `GET /` and `GET /api/health` return `200` on Vercel and the frontend `/certificate` flow still works
+- **Current Focus**: Phone field removed end to end from the certificate flow. Verification now uses full name, father name, and course name only. CORS stays strict on the verification API, while status and health routes bypass CORS.
+- **Blocked / Waiting On**: User to commit, push, and redeploy frontend and backend on Vercel
+- **Next Exact Step**: Redeploy both projects, then test `/certificate` with name, father name, and course only
 
 ## Small-Chunk Roadmap
 
@@ -24,6 +24,15 @@ Current execution state and task handoff log. Every agent and subagent must read
 | C1-6 | Frontend `/certificate` integration review | DONE | Frontend now calls `POST /api/v1/certificates/verify`; live and local flows verified |
 
 ## Recent Agent Work Reports
+
+### 2026-12-12 - Phone Field Removed End To End
+- **Frontend**: Removed the phone field, its validation messages, and the `FiPhone` import from `certificate.data.js`. Removed the phone validator, phone pattern, and phone sanitize branch from `certificate/utils/validation.js`. Form rendering is data-driven, so no component change was needed.
+- **Backend**: Removed `phone` from the Zod schema, `PHONE_PATTERN`, `normalizePhone`, the service identity check, repository projection, Mongoose `studentSchema`, logger redaction, and all related tests.
+- **API Contract**: `POST /api/v1/certificates/verify` now accepts only `fullName`, `fatherName`, and `courseName`. Because the schema is strict, any request that still sends `phone` returns `400`.
+- **Docs**: Updated README API body and validation notes, plus `memory.md` document shape and decision log.
+- **Database**: No writes or migrations. The backend simply stops reading and projecting a phone field.
+- **Scope**: Certificate module only. Contact page phone field and footer institute phone numbers were intentionally left unchanged.
+- **Verified**: `npm test` and `npm run lint` results are recorded in the final check below.
 
 ### 2026-12-12 - Strict CORS with Direct Status Access
 - **Completed**: Kept `backend/src/config/cors.js` strict: requests without an `Origin` header are still rejected with `403`, and only allowlisted origins may call the verification API.

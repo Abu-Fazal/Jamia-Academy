@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { COURSE_PATTERN, NAME_PATTERN, PHONE_PATTERN } from "./certificate.constants.js";
-import { normalizeDisplayText, normalizePhone } from "./utils/normalize-student-data.js";
+import { COURSE_PATTERN, NAME_PATTERN } from "./certificate.constants.js";
+import { normalizeDisplayText } from "./utils/normalize-student-data.js";
 
 function hasDangerousKeys(obj) {
   if (!obj || typeof obj !== "object") {
@@ -32,12 +32,6 @@ export const verifyCertificateSchema = z
       .transform(normalizeDisplayText)
       .refine((val) => val.length > 0, "Course name is required")
       .refine((val) => COURSE_PATTERN.test(val), "Enter a valid course name"),
-    phone: z
-      .union([z.string(), z.null(), z.undefined()])
-      .transform((val) => (val == null ? "" : normalizePhone(val)))
-      .refine((val) => val === "" || PHONE_PATTERN.test(val), "Enter a valid 10-digit phone number")
-      .optional()
-      .default(""),
   })
   .strict();
 

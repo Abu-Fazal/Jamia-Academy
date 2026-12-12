@@ -21,7 +21,6 @@ describe("certificate verification integration", () => {
             {
               fullName: "Zaid Ahmad",
               fatherName: "Imran Ahmad",
-              phone: null,
               courses: [{ name: "Data Analytics", completedAt: "2026-10-01" }],
             },
           ];
@@ -69,7 +68,6 @@ describe("certificate verification integration", () => {
             {
               fullName: "Zaid Ahmad",
               fatherName: "Imran Ahmad",
-              phone: null,
               courses: [{ name: "Data Analytics" }],
             },
           ];

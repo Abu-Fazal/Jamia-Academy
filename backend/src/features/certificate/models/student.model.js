@@ -43,11 +43,6 @@ const studentSchema = new mongoose.Schema(
       trim: true,
       lowercase: true,
     },
-    phone: {
-      type: String,
-      trim: true,
-      default: null,
-    },
     courses: {
       type: [courseSchema],
       default: [],

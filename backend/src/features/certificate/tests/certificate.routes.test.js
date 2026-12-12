@@ -12,7 +12,6 @@ function buildTestApp({
     {
       fullName: "Rahul Kumar",
       fatherName: "Mohammad Kumar",
-      phone: "9876543210",
       courses: [{ name: "Advanced Excel", completedAt: "2026-10-15" }],
     },
   ],
@@ -22,11 +21,11 @@ function buildTestApp({
   const service = createCertificateService({
     connectDb,
     repository: {
-      async findStudentsByIdentity({ normalizedFullName, normalizedFatherName }) {
+      async findStudentsByIdentity({ identityFullName, identityFatherName }) {
         return records.filter(
           (r) =>
-            r.fullName.toLowerCase() === normalizedFullName &&
-            r.fatherName.toLowerCase() === normalizedFatherName
+            r.fullName.toLowerCase().replace(/\s+/g, "") === identityFullName &&
+            r.fatherName.toLowerCase().replace(/\s+/g, "") === identityFatherName
         );
       },
     },
@@ -60,7 +59,6 @@ describe("certificate.routes", () => {
         fullName: "Rahul Kumar",
         fatherName: "Mohammad Kumar",
         courseName: "Advanced Excel",
-        phone: "",
       });
 
     assert.equal(res.status, 200);
@@ -90,7 +88,7 @@ describe("certificate.routes", () => {
     assert.equal(res.body.message, CERTIFICATE_MESSAGES.NOT_FOUND);
   });
 
-  it("returns 400 for missing required fields or invalid optional phone", async () => {
+  it("returns 400 for missing required fields or removed phone field", async () => {
     const app = buildTestApp();
 
     const missingRes = await request(app)
