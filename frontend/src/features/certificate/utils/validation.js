@@ -1,7 +1,7 @@
 import { VALIDATION_MESSAGES } from "../data/certificate.data";
 
-const NAME_PATTERN = /^[A-Za-z][A-Za-z\s.'-]{1,59}$/;
-const COURSE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9\s.,&()'-]{1,79}$/;
+const NAME_PATTERN = /^[A-Za-z][A-Za-z\s.'/-]{1,59}$/;
+const COURSE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9\s.,&()'+/#-]{1,79}$/;
 
 function normalizeSpaces(value) {
   return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
@@ -48,7 +48,9 @@ export function isCertificateFormValid(errors) {
 
 export function sanitizeCertificateFormData(formData) {
   return Object.entries(formData).reduce((acc, [key, value]) => {
-    acc[key] = typeof value === "string" ? normalizeSpaces(value) : value;
+    // The production database stores every field in uppercase, so normalize
+    // the payload to uppercase as well.
+    acc[key] = typeof value === "string" ? normalizeSpaces(value).toUpperCase() : value;
     return acc;
   }, {});
 }

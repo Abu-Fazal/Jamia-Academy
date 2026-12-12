@@ -158,7 +158,7 @@ The backend is **strictly read-only**. It validates the student details, queries
 ### 🛠️ Backend
 
 - 🔌 **Feature-based Express API** — clean separation of routes, controller, service, repository, validation, and model
-- ✅ **Strict request validation** — Zod schemas, exact normalized name and course matching
+- ✅ **Strict request validation** — Zod schemas, case-insensitive and space-insensitive name and course matching
 - 🛡️ **Security hardening** — Helmet, CORS allowlist, `trust proxy`, 10 KB JSON body limit, and NoSQL operator key protection
 - 🚦 **Rate limiting** — request throttling on the verification endpoint
 - 📝 **Structured logging** — Pino and Pino HTTP with secret, header, and PII redaction
