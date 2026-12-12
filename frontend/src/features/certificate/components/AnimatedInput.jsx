@@ -57,11 +57,15 @@ function AnimatedInputBase({ field, value, error, onChange, onBlur, disabled }) 
           onBlur={handleBlurCombined}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}
-          className={`peer w-full rounded-full border bg-white/[0.05] py-3.5 pl-11 pr-4 text-[15px] text-white placeholder-transparent outline-none backdrop-blur-xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] disabled:cursor-not-allowed disabled:opacity-60 ${error
+          className={`peer w-full rounded-full border bg-white/[0.05] py-3.5 pl-11 pr-4 text-[15px] text-white placeholder:text-white/50 backdrop-blur-xl focus-visible:ring-2 focus-visible:ring-[#2A9D8F] focus-visible:ring-offset-2 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] disabled:cursor-not-allowed disabled:opacity-60 ${error
               ? "border-[#E63946]/70"
               : "border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] hover:border-white/25 hover:shadow-[0_0_18px_rgba(42,157,143,0.18)] focus:border-[#2A9D8F]/70"
             }`}
         />
+
+        <label htmlFor={field.id} className="sr-only">
+          {field.label}
+        </label>
 
         <FloatingLabel
           htmlFor={field.id}

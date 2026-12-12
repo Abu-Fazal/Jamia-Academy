@@ -33,7 +33,7 @@ describe("certificate verification integration", () => {
     });
 
     const res = await request(app)
-      .post("/api/certificates/verify")
+      .post("/api/v1/certificates/verify")
       .set("Origin", "http://localhost:5173")
       .send({
         fullName: "zaid ahmad",
@@ -71,7 +71,10 @@ describe("certificate verification integration", () => {
         const count = await Student.countDocuments();
         assert.equal(typeof count, "number");
 
-        const res = await request(app).post("/api/certificates/verify").send({
+        const res = await request(app)
+          .post("/api/v1/certificates/verify")
+          .set("Origin", "http://localhost:5173")
+          .send({
           fullName: "Nonexistent Test User",
           fatherName: "Nonexistent Father",
           courseName: "Advanced Excel",

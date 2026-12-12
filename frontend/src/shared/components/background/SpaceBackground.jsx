@@ -38,9 +38,10 @@ export default function SpaceBackground({ className = "" }) {
       buildNebulas();
     }
 
-    const STAR_DENSITY_PER_PX = 0.00028;
-    const MIN_STARS = 120;
-    const MAX_STARS = 1100;
+    const isMobile = window.innerWidth < 768;
+    const STAR_DENSITY_PER_PX = isMobile ? 0.00014 : 0.00028;
+    const MIN_STARS = isMobile ? 60 : 120;
+    const MAX_STARS = isMobile ? 450 : 1100;
 
     const LAYER_RATIOS = [0.7, 0.25, 0.045, 0.005];
 
@@ -185,7 +186,7 @@ export default function SpaceBackground({ className = "" }) {
 
     function buildNebulas() {
       nebulas = [];
-      const count = W * H > 900 * 600 ? 5 : 3;
+      const count = isMobile ? 2 : (W * H > 900 * 600 ? 5 : 3);
       for (let i = 0; i < count; i++) {
         const [r, g, b] = NEBULA_PALETTE[randInt(0, NEBULA_PALETTE.length)];
         nebulas.push({
@@ -265,7 +266,7 @@ export default function SpaceBackground({ className = "" }) {
     function updateAndDrawShooters(deltaTime, now) {
       if (now >= nextShootAt) {
         spawnShooter();
-        nextShootAt = now + rand(3000, 20000);
+        nextShootAt = now + rand(isMobile ? 8000 : 3000, isMobile ? 25000 : 20000);
       }
 
       shooters = shooters.filter((s) => {
@@ -336,6 +337,7 @@ export default function SpaceBackground({ className = "" }) {
     }
 
     let stars = [];
+    let lastFrameTime = 0;
 
     function buildStars() {
       const targetCount = Math.round(
@@ -358,6 +360,15 @@ export default function SpaceBackground({ className = "" }) {
       const deltaTime = Math.min(now - lastTime, 50);
       lastTime = now;
 
+      // Frame throttling on mobile for better battery/CPU
+      if (isMobile) {
+        if (now - lastFrameTime < 33) {
+          animationId = requestAnimationFrame(animate);
+          return;
+        }
+        lastFrameTime = now;
+      }
+
       drawBackground();
       drawNebulas(now);
 
@@ -376,10 +387,6 @@ export default function SpaceBackground({ className = "" }) {
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!prefersReducedMotion) {
       animationId = requestAnimationFrame(animate);
-    } else {
-      drawBackground();
-      drawNebulas(0);
-      stars.forEach((s) => { s.update(0); s.draw(0); });
     }
 
     const handleVisibility = () => {

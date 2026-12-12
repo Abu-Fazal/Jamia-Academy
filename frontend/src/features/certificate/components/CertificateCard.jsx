@@ -31,7 +31,7 @@ function saveSessionState(key, payload) {
 }
 
 async function verifyCertificateRequest(formData) {
-  const response = await fetch(`${API_BASE_URL}/api/certificates/verify`, {
+  const response = await fetch(`${API_BASE_URL}/api/v1/certificates/verify`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -172,7 +172,6 @@ export function CertificateCard() {
         >
           <GlassContainer className="p-7 sm:p-9">
             <form
-              noValidate
               onSubmit={handleSubmit}
               className="flex flex-col gap-6"
             >

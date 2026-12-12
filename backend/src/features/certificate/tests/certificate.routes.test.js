@@ -38,27 +38,30 @@ function buildTestApp({
 describe("certificate.routes", () => {
   it("GET / returns 200 running message", async () => {
     const app = buildTestApp();
-    const res = await request(app).get("/");
+    const res = await request(app).get("/").set("Origin", "http://localhost:5173");
     assert.equal(res.status, 200);
     assert.equal(res.body.success, true);
   });
 
   it("GET /api/health returns 200 ok", async () => {
     const app = buildTestApp();
-    const res = await request(app).get("/api/health");
+    const res = await request(app).get("/api/health").set("Origin", "http://localhost:5173");
     assert.equal(res.status, 200);
     assert.equal(res.body.success, true);
     assert.equal(res.body.status, "ok");
   });
 
-  it("POST /api/certificates/verify returns 200 without leaking private fields", async () => {
+  it("POST /api/v1/certificates/verify returns 200 without leaking private fields", async () => {
     const app = buildTestApp();
-    const res = await request(app).post("/api/certificates/verify").send({
-      fullName: "Rahul Kumar",
-      fatherName: "Mohammad Kumar",
-      courseName: "Advanced Excel",
-      phone: "",
-    });
+    const res = await request(app)
+      .post("/api/v1/certificates/verify")
+      .set("Origin", "http://localhost:5173")
+      .send({
+        fullName: "Rahul Kumar",
+        fatherName: "Mohammad Kumar",
+        courseName: "Advanced Excel",
+        phone: "",
+      });
 
     assert.equal(res.status, 200);
     assert.equal(res.body.success, true);
@@ -73,11 +76,14 @@ describe("certificate.routes", () => {
 
   it("returns 404 when student or course record does not exist", async () => {
     const app = buildTestApp();
-    const res = await request(app).post("/api/certificates/verify").send({
-      fullName: "Unknown Student",
-      fatherName: "Unknown Father",
-      courseName: "Advanced Excel",
-    });
+    const res = await request(app)
+      .post("/api/v1/certificates/verify")
+      .set("Origin", "http://localhost:5173")
+      .send({
+        fullName: "Unknown Student",
+        fatherName: "Unknown Father",
+        courseName: "Advanced Excel",
+      });
 
     assert.equal(res.status, 404);
     assert.equal(res.body.success, false);
@@ -87,18 +93,24 @@ describe("certificate.routes", () => {
   it("returns 400 for missing required fields or invalid optional phone", async () => {
     const app = buildTestApp();
 
-    const missingRes = await request(app).post("/api/certificates/verify").send({
-      fullName: "Rahul Kumar",
-    });
+    const missingRes = await request(app)
+      .post("/api/v1/certificates/verify")
+      .set("Origin", "http://localhost:5173")
+      .send({
+        fullName: "Rahul Kumar",
+      });
     assert.equal(missingRes.status, 400);
     assert.equal(missingRes.body.success, false);
 
-    const badPhoneRes = await request(app).post("/api/certificates/verify").send({
-      fullName: "Rahul Kumar",
-      fatherName: "Mohammad Kumar",
-      courseName: "Advanced Excel",
-      phone: "12345",
-    });
+    const badPhoneRes = await request(app)
+      .post("/api/v1/certificates/verify")
+      .set("Origin", "http://localhost:5173")
+      .send({
+        fullName: "Rahul Kumar",
+        fatherName: "Mohammad Kumar",
+        courseName: "Advanced Excel",
+        phone: "12345",
+      });
     assert.equal(badPhoneRes.status, 400);
     assert.equal(badPhoneRes.body.success, false);
   });
@@ -106,7 +118,10 @@ describe("certificate.routes", () => {
   it("rejects extra fields, NoSQL operators, and malformed JSON", async () => {
     const app = buildTestApp();
 
-    const extraRes = await request(app).post("/api/certificates/verify").send({
+    const extraRes = await request(app)
+      .post("/api/v1/certificates/verify")
+      .set("Origin", "http://localhost:5173")
+      .send({
       fullName: "Rahul Kumar",
       fatherName: "Mohammad Kumar",
       courseName: "Advanced Excel",
@@ -115,7 +130,8 @@ describe("certificate.routes", () => {
     assert.equal(extraRes.status, 400);
 
     const badJsonRes = await request(app)
-      .post("/api/certificates/verify")
+      .post("/api/v1/certificates/verify")
+      .set("Origin", "http://localhost:5173")
       .set("Content-Type", "application/json")
       .send('{"fullName": "Rahul"');
     assert.equal(badJsonRes.status, 400);
@@ -129,11 +145,14 @@ describe("certificate.routes", () => {
       },
     });
 
-    const res = await request(app).post("/api/certificates/verify").send({
-      fullName: "Rahul Kumar",
-      fatherName: "Mohammad Kumar",
-      courseName: "Advanced Excel",
-    });
+    const res = await request(app)
+      .post("/api/v1/certificates/verify")
+      .set("Origin", "http://localhost:5173")
+      .send({
+        fullName: "Rahul Kumar",
+        fatherName: "Mohammad Kumar",
+        courseName: "Advanced Excel",
+      });
 
     assert.equal(res.status, 503);
     assert.equal(res.body.success, false);
@@ -152,9 +171,18 @@ describe("certificate.routes", () => {
         courseName: "Advanced Excel",
       };
 
-      const r1 = await request(app).post("/api/certificates/verify").send(payload);
-      const r2 = await request(app).post("/api/certificates/verify").send(payload);
-      const r3 = await request(app).post("/api/certificates/verify").send(payload);
+      const r1 = await request(app)
+        .post("/api/v1/certificates/verify")
+        .set("Origin", "http://localhost:5173")
+        .send(payload);
+      const r2 = await request(app)
+        .post("/api/v1/certificates/verify")
+        .set("Origin", "http://localhost:5173")
+        .send(payload);
+      const r3 = await request(app)
+        .post("/api/v1/certificates/verify")
+        .set("Origin", "http://localhost:5173")
+        .send(payload);
 
       assert.equal(r1.status, 200);
       assert.equal(r2.status, 200);
@@ -171,14 +199,18 @@ describe("certificate.routes", () => {
 
   it("returns 405 when GET is used on /api/certificates/verify", async () => {
     const app = buildTestApp();
-    const res = await request(app).get("/api/certificates/verify");
+    const res = await request(app)
+      .get("/api/v1/certificates/verify")
+      .set("Origin", "http://localhost:5173");
     assert.equal(res.status, 405);
     assert.equal(res.body.success, false);
   });
 
   it("returns 404 for unknown routes", async () => {
     const app = buildTestApp();
-    const res = await request(app).get("/api/nonexistent");
+    const res = await request(app)
+      .get("/api/nonexistent")
+      .set("Origin", "http://localhost:5173");
     assert.equal(res.status, 404);
     assert.equal(res.body.success, false);
   });

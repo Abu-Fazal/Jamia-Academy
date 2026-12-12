@@ -3,7 +3,7 @@ import { env } from "./env.js";
 
 function isOriginAllowed(origin) {
   if (!origin) {
-    return true;
+    return false;
   }
   const normalized = origin.trim().replace(/\/+$/, "");
   return env.frontendOrigins.includes(normalized);
