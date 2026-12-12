@@ -4,40 +4,36 @@ function escapeRegex(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function buildExactFlexibleRegex(text) {
-  const tokens = text.trim().split(/\s+/).filter(Boolean).map(escapeRegex);
-  return new RegExp(`^\\s*${tokens.join("\\s+")}\\s*$`, "i");
+function buildSpaceFlexibleRegex(identityKey) {
+  // Identity key has no spaces and is lowercase. Joining every character with
+  // `\s*` lets the query match stored names with any casing and any spacing,
+  // including names where the user typed no space at all (e.g. rahulkumar).
+  const chars = identityKey.split("").map(escapeRegex);
+  return new RegExp(`^\\s*${chars.join("\\s*")}\\s*$`, "i");
 }
 
 const PUBLIC_PROJECTION = {
   _id: 0,
-  fullName: 1,
-  fatherName: 1,
-  normalizedFullName: 1,
-  normalizedFatherName: 1,
-  phone: 1,
-  courses: 1,
+  NAME: 1,
+  "FATHER/GUARDIAN": 1,
+  COURSE: 1,
 };
 
 export function createCertificateRepository({ StudentModel = Student } = {}) {
   return {
-    async findStudentsByIdentity({
-      fullName,
-      fatherName,
-      normalizedFullName,
-      normalizedFatherName,
-    }) {
-      const fullNameRegex = buildExactFlexibleRegex(fullName);
-      const fatherNameRegex = buildExactFlexibleRegex(fatherName);
-
-      return StudentModel.find({
-        $or: [
-          { normalizedFullName, normalizedFatherName },
-          { fullName: fullNameRegex, fatherName: fatherNameRegex },
-        ],
+    async findStudentsByIdentity({ identityFullName, identityFatherName }) {
+      const docs = await StudentModel.find({
+        NAME: buildSpaceFlexibleRegex(identityFullName),
+        "FATHER/GUARDIAN": buildSpaceFlexibleRegex(identityFatherName),
       })
         .select(PUBLIC_PROJECTION)
         .lean();
+
+      return docs.map((doc) => ({
+        fullName: doc.NAME,
+        fatherName: doc["FATHER/GUARDIAN"],
+        courses: [{ name: String(doc.COURSE ?? "").trim() }],
+      }));
     },
   };
 }

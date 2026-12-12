@@ -6,25 +6,15 @@ import { createCertificateRepository } from "./certificate.repository.js";
 import { findMatchingCourse } from "./utils/match-course.js";
 import {
   normalizeCertificateInput,
-  normalizePhone,
-  normalizeText,
+  normalizeIdentityKey,
 } from "./utils/normalize-student-data.js";
 
 function doesIdentityMatch(student, normalized) {
-  const dbFull = normalizeText(student.normalizedFullName || student.fullName || "");
-  const dbFather = normalizeText(student.normalizedFatherName || student.fatherName || "");
-  if (dbFull !== normalized.normalizedFullName || dbFather !== normalized.normalizedFatherName) {
-    return false;
-  }
-
-  if (normalized.phone && student.phone) {
-    const dbPhone = normalizePhone(String(student.phone));
-    if (dbPhone && dbPhone !== normalized.phone) {
-      return false;
-    }
-  }
-
-  return true;
+  const dbFull = normalizeIdentityKey(student.normalizedFullName || student.fullName || "");
+  const dbFather = normalizeIdentityKey(
+    student.normalizedFatherName || student.fatherName || ""
+  );
+  return dbFull === normalized.identityFullName && dbFather === normalized.identityFatherName;
 }
 
 export function createCertificateService({

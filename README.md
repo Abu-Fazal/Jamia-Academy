@@ -158,7 +158,7 @@ The backend is **strictly read-only**. It validates the student details, queries
 ### 🛠️ Backend
 
 - 🔌 **Feature-based Express API** — clean separation of routes, controller, service, repository, validation, and model
-- ✅ **Strict request validation** — Zod schemas, phone normalization, exact normalized name and course matching
+- ✅ **Strict request validation** — Zod schemas, case-insensitive and space-insensitive name and course matching
 - 🛡️ **Security hardening** — Helmet, CORS allowlist, `trust proxy`, 10 KB JSON body limit, and NoSQL operator key protection
 - 🚦 **Rate limiting** — request throttling on the verification endpoint
 - 📝 **Structured logging** — Pino and Pino HTTP with secret, header, and PII redaction
@@ -224,12 +224,11 @@ Verifies a student certificate record.
 {
   "fullName": "Student Full Name",
   "fatherName": "Father Full Name",
-  "courseName": "Course Name",
-  "phone": "9876543210"
+  "courseName": "Course Name"
 }
 ```
 
-> `fullName`, `fatherName`, and `courseName` are required. `phone` is optional. The schema is strict, so unknown fields are rejected.
+> `fullName`, `fatherName`, and `courseName` are required. The schema is strict, so unknown fields are rejected.
 
 **Success — `200 OK`**
 

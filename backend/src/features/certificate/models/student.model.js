@@ -1,67 +1,30 @@
 import mongoose from "mongoose";
 
-const courseSchema = new mongoose.Schema(
-  {
-    name: {
-      type: String,
-      required: true,
-      trim: true,
-    },
-    normalizedName: {
-      type: String,
-      trim: true,
-      lowercase: true,
-    },
-    completedAt: {
-      type: String,
-      trim: true,
-      default: null,
-    },
-  },
-  { _id: false }
-);
-
+// The production `students` collection stores three uppercase fields only:
+// NAME, FATHER/GUARDIAN, and COURSE (a single course name string).
 const studentSchema = new mongoose.Schema(
   {
-    fullName: {
+    NAME: {
       type: String,
       required: true,
       trim: true,
     },
-    fatherName: {
+    "FATHER/GUARDIAN": {
       type: String,
       required: true,
       trim: true,
     },
-    normalizedFullName: {
+    COURSE: {
       type: String,
+      required: true,
       trim: true,
-      lowercase: true,
-    },
-    normalizedFatherName: {
-      type: String,
-      trim: true,
-      lowercase: true,
-    },
-    phone: {
-      type: String,
-      trim: true,
-      default: null,
-    },
-    courses: {
-      type: [courseSchema],
-      default: [],
     },
   },
   {
     collection: "students",
-    timestamps: true,
     versionKey: false,
     autoIndex: false,
   }
 );
-
-studentSchema.index({ normalizedFullName: 1, normalizedFatherName: 1 });
-studentSchema.index({ fullName: 1, fatherName: 1 });
 
 export const Student = mongoose.models.Student || mongoose.model("Student", studentSchema);

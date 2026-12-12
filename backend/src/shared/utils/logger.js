@@ -12,7 +12,6 @@ export const logger = pino({
       "req.body",
       "req.body.fullName",
       "req.body.fatherName",
-      "req.body.phone",
       "req.body.courseName",
       "*.password",
       "*.token",
