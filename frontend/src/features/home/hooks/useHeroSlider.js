@@ -12,8 +12,6 @@ const useHeroSlider = (slides, { autoplay = true } = {}) => {
 
   const intervalRef = useRef(null);
 
-  const isVideoActive = slides[activeIndex]?.type === "video";
-
   const goToNext = useCallback(() => {
     setActiveIndex((prev) =>
       slideCount === 0 ? 0 : (prev + 1) % slideCount
@@ -36,35 +34,18 @@ const useHeroSlider = (slides, { autoplay = true } = {}) => {
   );
 
   const speedUp = useCallback(() => {
-    if (isVideoActive) return;
-
     setIntervalDuration(HOVER_INTERVAL_MS);
-  }, [isVideoActive]);
+  }, []);
 
   const speedDown = useCallback(() => {
     setIntervalDuration(NORMAL_INTERVAL_MS);
   }, []);
 
   /*
-   * Video active hote hi normal slider timer reset karo.
-   * Video khud onEnded ke through next slide control karegi.
+   * Image slides ke liye autoplay. Hover yahan duration badha deta hai.
    */
   useEffect(() => {
-    if (isVideoActive) {
-      setIntervalDuration(NORMAL_INTERVAL_MS);
-    }
-  }, [isVideoActive]);
-
-  /*
-   * Image slides ke liye autoplay.
-   * Video slides ke liye timer completely disabled.
-   */
-  useEffect(() => {
-    if (
-      !autoplay ||
-      slideCount <= 1 ||
-      isVideoActive
-    ) {
+    if (!autoplay || slideCount <= 1) {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
         intervalRef.current = null;
@@ -83,12 +64,7 @@ const useHeroSlider = (slides, { autoplay = true } = {}) => {
         intervalRef.current = null;
       }
     };
-  }, [
-    autoplay,
-    slideCount,
-    intervalDuration,
-    isVideoActive,
-  ]);
+  }, [autoplay, slideCount, intervalDuration]);
 
   return {
     activeIndex,

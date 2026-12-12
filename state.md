@@ -25,6 +25,13 @@ Current execution state and task handoff log. Every agent and subagent must read
 
 ## Recent Agent Work Reports
 
+### 2026-12-12 - Home Hero Video Removed
+- **Removed**: Deleted the video slide from `frontend/src/features/home/data/hero.data.js` and removed the `video.webm` and `mobileVideo.webm` imports.
+- **Components**: `HeroSlide.jsx` now renders images only, the `onVideoEnded` prop was removed from `Hero.jsx`, and `useHeroSlider.js` no longer has video-specific pause and timer logic.
+- **Assets**: Deleted `frontend/src/assets/images/home/hero/video.webm` and `mobileVideo.webm` after confirming zero references.
+- **Result**: The home hero now shows four image slides only, on both desktop and mobile, with normal autoplay.
+- **Verified**: `npm run build` passes, `dist/` contains no `.webm` files, and no video-related identifiers remain in `frontend/src`.
+
 ### 2026-12-12 - Phone Field Removed End To End
 - **Frontend**: Removed the phone field, its validation messages, and the `FiPhone` import from `certificate.data.js`. Removed the phone validator, phone pattern, and phone sanitize branch from `certificate/utils/validation.js`. Form rendering is data-driven, so no component change was needed.
 - **Backend**: Removed `phone` from the Zod schema, `PHONE_PATTERN`, `normalizePhone`, the service identity check, repository projection, Mongoose `studentSchema`, logger redaction, and all related tests.
