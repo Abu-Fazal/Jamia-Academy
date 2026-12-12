@@ -191,7 +191,7 @@ const Footer = () => {
             />
           </div>
 
-          <p className="text-sm sm:text-[15px] leading-relaxed text-footer-text hover:text-footer-link-hover max-w-xs">
+          <p className="text-sm sm:text-[15px] leading-relaxed text-white hover:text-footer-link-hover max-w-xs">
             Empowering students with cutting-edge technology education. Building
             skills, innovation, and future-ready professionals.
           </p>
@@ -225,7 +225,7 @@ const Footer = () => {
 
         {/* ---------- SECTION 2: Quick Links ---------- */}
         <motion.div variants={sectionVariant}>
-          <h3 className="text-footer-text hover:text-footer-link-hover font-semibold text-lg mb-5">Quick Links</h3>
+          <h3 className="text-white hover:text-footer-link-hover font-semibold text-lg mb-5">Quick Links</h3>
           <motion.ul
             variants={listVariant}
             initial="hidden"
@@ -238,7 +238,7 @@ const Footer = () => {
                 <a
                   href={link.path}
                   onClick={(e) => handleInternalNav(e, link.path)}
-                  className="relative text-sm sm:text-[15px] text-footer-text hover:text-footer-link-hover transition-colors duration-300
+                  className="relative text-sm sm:text-[15px] text-white hover:text-footer-link-hover transition-colors duration-300
                              group inline-block w-fit
                              focus:outline-none rounded"
                 >
@@ -252,7 +252,7 @@ const Footer = () => {
 
         {/* ---------- SECTION 4: Contact Info ---------- */}
         <motion.div variants={sectionVariant} viewport={{ once: true }}>
-          <h3 className="font-semibold text-lg mb-5 text-footer-text hover:text-footer-link-hover">
+          <h3 className="font-semibold text-lg mb-5 text-white hover:text-footer-link-hover">
             Contact Info
           </h3>
 
@@ -317,7 +317,7 @@ const Footer = () => {
         {/* ---------- POWERED BY SECTION ---------- */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
           <div>
-            <h3 className="text-footer-text font-bold text-2xl sm:text-3xl">
+            <h3 className="text-white font-bold text-2xl sm:text-3xl">
               Accreditations By
             </h3>
             <span className="block w-12 h-[3px] bg-green-600 rounded-full mt-2" />
