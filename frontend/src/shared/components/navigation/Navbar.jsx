@@ -255,7 +255,7 @@ function Navbar() {
         <div ref={logoWrapRef}>
           <motion.a
             href="/"
-            onChange={handleLogoClick}
+            onClick={handleLogoClick}
             variants={logoVariants}
             initial="hidden"
             animate="visible"

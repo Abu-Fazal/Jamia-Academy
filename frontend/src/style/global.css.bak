@@ -1,0 +1,480 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* ===== Lenis Smooth Scroll Setup ===== */
+html {
+  scroll-behavior: auto;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+.lenis.lenis-scrolling iframe {
+  pointer-events: none;
+}
+
+/* ===========================
+   Poppins Font Family
+   =========================== */
+
+/* 400 Regular */
+@font-face {
+  font-family: "Poppins";
+  src: url("../assets/fonts/Poppins/Poppins-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 500 Medium */
+@font-face {
+  font-family: "Poppins";
+  src: url("../assets/fonts/Poppins/Poppins-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 600 SemiBold */
+@font-face {
+  font-family: "Poppins";
+  src: url("../assets/fonts/Poppins/Poppins-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+
+/* 700 Bold */
+@font-face {
+  font-family: "Poppins";
+  src: url("../assets/fonts/Poppins/Poppins-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 800 ExtraBold */
+@font-face {
+  font-family: "Poppins";
+  src: url("../assets/fonts/Poppins/Poppins-ExtraBold.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+
+/* 900 Black */
+@font-family: "Poppins";
+  src: url("../assets/fonts/Poppins/Poppins-Black.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+
+
+/* ===========================
+   Inter Font Family
+   =========================== */
+
+/* 900 Black */
+@font-face {
+  font-family: "Inter";
+  src: url("../assets/fonts/Inter/static/Inter_18pt-Black.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: optional;
+}
+
+/* ===========================
+   Geist Font Family
+   =========================== */
+
+/* 400 Regular */
+@font-face {
+  font-family: "Geist";
+  src: url("../assets/fonts/Geist/static/Geist-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: optional;
+}
+
+/* 500 Medium */
+@font-face {
+  font-family: "Geist";
+  src: url("../assets/fonts/Geist/static/Geist-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: optional;
+}
+
+/* 600 SemiBold */
+@font-face {
+  font-family: "Geist";
+  src: url("../assets/fonts/Geist/static/Geist-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: optional;
+}
+
+/* 700 Bold */
+@font-face {
+  font-family: "Geist";
+  src: url("../assets/fonts/Geist/static/Geist-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: optional;
+}
+
+/* 800 ExtraBold */
+@font-face {
+  font-family: "Geist";
+  src: url("../assets/fonts/Geist/static/Geist-ExtraBold.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: optional;
+}
+
+/* 900 Black */
+@font-face {
+  font-family: "Geist";
+  src: url("../assets/fonts/Geist/static/Geist-Black.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: optional;
+}
+
+/* ===========================
+   Orbitron Font Family
+   =========================== */
+
+/* 800 ExtraBold */
+@font-face {
+  font-family: "Orbitron";
+  src: url("../assets/fonts/Orbitron/static/Orbitron-ExtraBold.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: optional;
+}
+
+/* 900 Black */
+@font-face {
+  font-family: "Orbitron";
+  src: url("../assets/fonts/Orbitron/static/Orbitron-Black.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: optional;
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --font-sans: "Geist", sans-serif;
+  --font-heading: "Plus Jakarta Sans", sans-serif;
+  --font-display: "Poppins", sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+
+  /* jamia academy theme  */
+  --color-bg-primary: #FFFDF7;
+  --color-bg-secondary: #F7F3E9;
+  --color-bg-dark-primary: #000000;
+  --color-bg-dark-secondary: #010101;
+
+
+--background-image-gradient-primary: linear-gradient(
+  135deg,
+  #0A0D0F 0%,
+  #293137 50%,
+  #505E65 100%
+);
+
+
+  --background-image-gradient-secondary: linear-gradient(135deg, #5A302A 0%, #914636 50%, #C86F52 100%);
+
+  /* ---------- TEXT ---------- */
+  --color-text-primary: #292A27;
+  --color-text-secondary: #6E5A4E;
+  --color-text-accent: #C45A3C;
+  --color-text-accent-hover: #914636;
+  --color-text-on-dark: #FFFDF7;
+  --color-text-on-dark-muted: rgba(255, 253, 247, 0.65);
+
+
+  /* ---------- CARDS ---------- */
+  --color-card-bg: #FFFEFA;
+  --color-card-bg-hover: #FBF3E7;
+  --color-card-border: #E8DFC9;
+  --color-card-border-hover: #C45A3C;
+
+  /* ---------- GLASSMORPHISM ---------- */
+  --color-glass-fill-light: rgba(255, 253, 247, 0.55);
+  --color-glass-fill-dark: rgba(41, 42, 39, 0.45);
+  --color-glass-border: rgba(196, 90, 60, 0.20);
+  --color-glass-highlight: rgba(255, 255, 255, 0.5);
+
+  /* ---------- DARK MODE ---------- */
+  --color-dark-card-bg: #16130F;
+  --color-dark-card-border: rgba(196, 90, 60, 0.18);
+
+  /* ---------- SHADOWS ---------- */
+  --shadow-cards: 0 4px 14px rgba(41, 42, 39, 0.06);
+  --shadow-card-hover: 0 12px 28px rgba(196, 90, 60, 0.20);
+  --shadow-glass: 0 8px 32px rgba(41, 42, 39, 0.15);
+  --shadow-dark-section: 0 20px 50px rgba(0, 0, 0, 0.5);
+
+
+  /* ---------- FOOTER ---------- */
+  --color-footer-bg: #010101;
+  --color-footer-text: #F7F3E9;
+  --color-footer-link-hover: #abaaaa;
+
+}
+
+.bg {
+  color: #92ff2d;
+}
+
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  html {
+    @apply font-sans;
+  }
+}
+
+/* ============================================
+   Gallery Animated Border
+   Hidden until image is loaded
+============================================ */
+
+.animate-gradient {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  overflow: hidden;
+  background: conic-gradient(from 0deg,
+      transparent 0deg,
+      transparent 290deg,
+      #9333ea 305deg,
+      #ec4899 325deg,
+      #f97316 342deg,
+      #2563eb 355deg,
+      transparent 360deg);
+  animation: none;
+  transition: opacity .25s ease;
+}
+
+
+/* ============================================
+   Moving Glow Effect
+============================================ */
+
+.animate-gradient::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border-radius: inherit;
+  background: inherit;
+  filter: blur(18px);
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+
+
+/* Enable border after image loaded */
+
+[data-loaded="true"]:hover .animate-gradient {
+  opacity: 1;
+  animation: rotateBorder 2.5s linear infinite;
+}
+
+
+/* Enable moving glow */
+
+[data-loaded="true"]:hover .animate-gradient::before {
+  opacity: .9;
+}
+
+
+/* ============================================
+   Inner Image Wrapper
+============================================ */
+
+.gallery-inner {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+
+/* ============================================
+   Image Fade Animation
+============================================ */
+
+.gallery-image {
+  opacity: 0;
+  transition: opacity .35s ease;
+}
+
+.test {
+  color: #ffffff;
+  background-color: #0a0a0a;
+}
+
+
+[data-loaded="true"] .gallery-image {
+  opacity: 1;
+}
+
+
+/* ============================================
+   Border Rotation Animation
+============================================ */
+
+@keyframes rotateBorder {
+
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+
+}

@@ -13,6 +13,18 @@ export function createApp(options = {}) {
   app.disable("x-powered-by");
 
   app.use(helmet());
+  app.use(
+    helmet.contentSecurityPolicy({
+      directives: {
+        defaultSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+        imgSrc: ["'self'", "data:", "https:"],
+        scriptSrc: ["'self'"],
+        connectSrc: ["'self'", "https://api.emailjs.com"],
+      },
+    })
+  );
   app.use(createCorsMiddleware());
   app.use(createHttpLogger());
   app.use(express.json({ limit: "10kb" }));

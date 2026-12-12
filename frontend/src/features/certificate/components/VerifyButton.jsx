@@ -31,11 +31,8 @@ function VerifyButtonBase({ isSubmitting, disabled }) {
         </span>
       ) : (
         <span className="relative block h-5 w-full overflow-hidden text-center">
-          <span className="absolute inset-0 block transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-full">
+          <span className="block transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-full">
             {BUTTON_TEXT.idle}
-          </span>
-          <span className="absolute inset-0 block translate-y-full transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0">
-            {BUTTON_TEXT.hover}
           </span>
         </span>
       )}

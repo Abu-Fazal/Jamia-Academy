@@ -8,10 +8,9 @@ const envSchema = z.object({
     .string()
     .trim()
     .refine(
-      (val) => val === "" || val.startsWith("mongodb://") || val.startsWith("mongodb+srv://"),
+      (val) => val.startsWith("mongodb://") || val.startsWith("mongodb+srv://"),
       "MONGODB_URI must be a valid MongoDB connection string"
-    )
-    .default(""),
+    ),
   FRONTEND_ORIGIN: z.string().trim().default("http://localhost:5173"),
 });
 

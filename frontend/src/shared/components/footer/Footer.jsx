@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { motion } from "motion/react";
 import { FaFacebookF, FaInstagram, FaYoutube, FaTwitter } from "react-icons/fa";
 import { FiMapPin, FiPhone, FiMail } from "react-icons/fi";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import logo from "../../../assets/icons/logo.webp";
 import msme from "../../../assets/icons/msme.webp";
@@ -165,12 +165,6 @@ const copyrightVariant = {
 const Footer = () => {
   const footerRef = useRef(null);
 
-  const navigate = useNavigate();
-
-  const handleInternalNav = (e, path) => {
-    e.preventDefault();
-    navigate(path);
-  };
   return (
     <motion.footer
       ref={footerRef}
@@ -235,16 +229,15 @@ const Footer = () => {
           >
             {QUICK_LINKS.map((link) => (
               <motion.li key={link.title} variants={listItemVariant}>
-                <a
-                  href={link.path}
-                  onClick={(e) => handleInternalNav(e, link.path)}
+                <Link
+                  to={link.path}
                   className="relative text-sm sm:text-[15px] text-white hover:text-footer-link-hover transition-colors duration-300
                              group inline-block w-fit
                              focus:outline-none rounded"
                 >
                   {link.title}
 
-                </a>
+                </Link>
               </motion.li>
             ))}
           </motion.ul>

@@ -25,5 +25,5 @@ export function registerModules(app, options = {}) {
       rateLimiter: options.rateLimiter,
     });
 
-  app.use("/api/certificates", certificateRouter);
+  app.use("/api/v1/certificates", certificateRouter);
 }

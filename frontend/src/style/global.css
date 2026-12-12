@@ -84,13 +84,11 @@ html.lenis body {
 
 
 /* 900 Black */
-@font-face {
-  font-family: "Poppins";
+@font-family: "Poppins";
   src: url("../assets/fonts/Poppins/Poppins-Black.woff2") format("woff2");
   font-weight: 900;
   font-style: normal;
   font-display: swap;
-}
 
 
 /* ===========================
@@ -134,7 +132,7 @@ html.lenis body {
   src: url("../assets/fonts/Geist/static/Geist-SemiBold.woff2") format("woff2");
   font-weight: 600;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 
 /* 700 Bold */
@@ -143,7 +141,7 @@ html.lenis body {
   src: url("../assets/fonts/Geist/static/Geist-Bold.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 
 /* 800 ExtraBold */
@@ -152,7 +150,7 @@ html.lenis body {
   src: url("../assets/fonts/Geist/static/Geist-ExtraBold.woff2") format("woff2");
   font-weight: 800;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 
 /* 900 Black */
@@ -161,7 +159,7 @@ html.lenis body {
   src: url("../assets/fonts/Geist/static/Geist-Black.woff2") format("woff2");
   font-weight: 900;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 
 /* ===========================
@@ -174,7 +172,7 @@ html.lenis body {
   src: url("../assets/fonts/Orbitron/static/Orbitron-ExtraBold.woff2") format("woff2");
   font-weight: 800;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 
 /* 900 Black */
@@ -183,7 +181,7 @@ html.lenis body {
   src: url("../assets/fonts/Orbitron/static/Orbitron-Black.woff2") format("woff2");
   font-weight: 900;
   font-style: normal;
-  font-display: swap;
+  font-display: optional;
 }
 
 @custom-variant dark (&:is(.dark *));
