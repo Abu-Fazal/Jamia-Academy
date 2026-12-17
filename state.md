@@ -25,6 +25,15 @@ Current execution state and task handoff log. Every agent and subagent must read
 
 ## Recent Agent Work Reports
 
+### 2026-12-17 - Certificate Download Feature Added And Issue Date Removed
+- **Certificate Template**: Added a single native SVG template (`frontend/src/features/certificate/utils/certificateTemplate.js`) used by every export format. It embeds the Jamia Academy logo, Poppins fonts, a large centered `JAMIA ACADEMY` watermark at low opacity rotated behind the content, the student name and course message, and the footer line with website and verification text.
+- **Issue Date**: Removed the `Issued on` line and all issue-date generation from the template and export utility, as requested. No date is shown on the certificate.
+- **SVG Centering And Background**: Updated only the SVG root in `certificateTemplate.js` to `width="100%" height="100%"`, `preserveAspectRatio="xMidYMid meet"`, and a `#FBF7EC` background. Standalone SVG now scales and centers in the viewport with no white side area.
+- **Export Utility**: Added `certificateExport.js` supporting PNG (default), JPG, SVG, PDF via lazy-loaded `jspdf`, and WEBP. Raster formats render at 2x from the same SVG so design is identical across formats. File names are `STUDENT-NAME-CERTIFICATE.<ext>`.
+- **Download UI**: Added `DownloadCertificateModal.jsx` with format radio options, default PNG selection, filename preview, loading state, error handling, focus trap, Escape close, and body scroll lock.
+- **Success Page**: Replaced the old `Verify Another Certificate` primary button with `Download Certificate`, removed the `Go Back` button, and placed `Verify Another Certificate` next to `Home` below the download button. Resolved the unused navigation callback.
+- **Verified**: Browser export test generated PNG, JPG, SVG, PDF, and WEBP. Raster files were 2400x1696 with cream full-bleed corners and no white bars, SVG parsed without errors with centered responsive root, and PDF had a valid `%PDF-1.3` header. An iframe SVG document test confirmed centered output in a different aspect ratio. Frontend build passes and targeted ESLint is clean; `SuccessPage.jsx` only reports the known repo-wide `motion` JSX false positive.
+
 ### 2026-12-17 - Certificate Not Found Page Message Updated
 - **Backend**: `CERTIFICATE_MESSAGES.NOT_FOUND` now returns `Record Not Found! Please verify your details and try again, or contact Jamia Academy for further assistance.` This removes the old two-sentence message from the API response.
 - **Frontend**: `NotFoundPage.jsx` eyebrow label changed from `No Matching Record` to `Verification Unsuccessful`, and its fallback body now uses the same new message. `CertificateCard.jsx` not-found fallback was aligned to the same text.
