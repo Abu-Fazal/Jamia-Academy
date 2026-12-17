@@ -108,7 +108,12 @@ export function SuccessPage({
             variants={itemVariants}
             className="font-[Poppins] text-3xl font-extrabold tracking-wide text-white sm:text-4xl"
           >
-            Congratulations, {fullName}!
+            <span className="block bg-gradient-to-r from-[#F4A261] via-[#FFD166] to-[#2A9D8F] bg-clip-text text-transparent">
+              Congratulations!
+            </span>
+            <span className="mt-3 block w-full rounded-2xl border border-[#F4A261]/35 bg-gradient-to-r from-[#2A9D8F]/20 via-[#F4A261]/15 to-[#FFD166]/20 px-5 py-2.5 text-2xl text-[#FFFDF7] shadow-[0_0_30px_rgba(244,162,97,0.18)] sm:text-3xl">
+              {fullName}
+            </span>
           </motion.h1>
 
           <motion.p
@@ -117,10 +122,11 @@ export function SuccessPage({
           >
             <span className="font-semibold text-white">{fullName}</span> has
             successfully completed{" "}
-            <span className="font-semibold text-[#2A9D8F]">
-              {courseName || "the certified program"}
+            <span className="font-semibold uppercase text-[#F4A261]">
+              {courseName ? courseName.toUpperCase() : "CERTIFIED"}
             </span>{" "}
-            from <span className="font-semibold text-[#FFFDF7]">Jamia Academy</span>.
+            course from{" "}
+            <span className="font-semibold text-[#FFFDF7]">Jamia Academy</span>.
           </motion.p>
 
           <motion.div

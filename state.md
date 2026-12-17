@@ -25,6 +25,20 @@ Current execution state and task handoff log. Every agent and subagent must read
 
 ## Recent Agent Work Reports
 
+### 2026-12-17 - Certificate Not Found Page Message Updated
+- **Backend**: `CERTIFICATE_MESSAGES.NOT_FOUND` now returns `Record Not Found! Please verify your details and try again, or contact Jamia Academy for further assistance.` This removes the old two-sentence message from the API response.
+- **Frontend**: `NotFoundPage.jsx` eyebrow label changed from `No Matching Record` to `Verification Unsuccessful`, and its fallback body now uses the same new message. `CertificateCard.jsx` not-found fallback was aligned to the same text.
+- **Docs**: README `404` example message updated.
+- **Scope**: Content only. No animation, state, storage, navigation, or layout logic changed.
+- **Verified**: Old message text has zero remaining matches. Backend lint and tests plus frontend build are checked below.
+
+### 2026-12-17 - Certificate Success Page Message Highlight
+- **File**: `frontend/src/features/certificate/components/states/SuccessPage.jsx` only.
+- **Heading**: Split into two lines. `Congratulations!` now uses an amber-to-teal gradient text, and the full student name sits on its own shaded rounded block so first and last name no longer split around the greeting.
+- **Message**: Now reads `{fullName} has successfully completed {COURSE} course from Jamia Academy.` with the course name forced uppercase and highlighted in amber.
+- **Scope**: Content and color only. No changes to animation, state, storage, navigation, or layout logic.
+- **Verified**: `npm run build` passes. Targeted ESLint shows only the known repo-wide `motion` JSX false positive.
+
 ### 2026-12-12 - Home Hero Video Removed
 - **Removed**: Deleted the video slide from `frontend/src/features/home/data/hero.data.js` and removed the `video.webm` and `mobileVideo.webm` imports.
 - **Components**: `HeroSlide.jsx` now renders images only, the `onVideoEnded` prop was removed from `Hero.jsx`, and `useHeroSlider.js` no longer has video-specific pause and timer logic.

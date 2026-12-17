@@ -125,7 +125,7 @@ export function CertificateCard() {
             courseName: cleanData.courseName,
             message:
               result.message ||
-              "No matching student record found with the provided details.",
+              "Record Not Found! Please verify your details and try again, or contact Jamia Academy for further assistance.",
           };
           saveSessionState("jamia_cert_not_found", notFoundPayload);
           navigate("/certificate/not-found", { state: notFoundPayload });
