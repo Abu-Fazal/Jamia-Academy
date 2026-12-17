@@ -1,14 +1,16 @@
-import { useCallback, useMemo } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { motion } from "motion/react";
 import {
-  FiArrowLeft,
   FiAward,
   FiCheckCircle,
+  FiDownload,
   FiHome,
+  FiRefreshCw,
   FiShield,
 } from "react-icons/fi";
 import { GlassContainer } from "../GlassContainer";
+import { DownloadCertificateModal } from "../DownloadCertificateModal";
 import { useCertificateReducedMotion } from "../../hooks/useCertificateReducedMotion";
 import {
   certCardVariants,
@@ -31,11 +33,10 @@ function readStoredResult() {
 export function SuccessPage({
   courseName: courseNameProp,
   fullName: fullNameProp,
-  onRestart,
 }) {
   const location = useLocation();
-  const navigate = useNavigate();
   const prefersReducedMotion = useCertificateReducedMotion();
+  const [isDownloadOpen, setIsDownloadOpen] = useState(false);
 
   const resolvedData = useMemo(() => {
     if (fullNameProp) {
@@ -49,18 +50,6 @@ export function SuccessPage({
     }
     return readStoredResult();
   }, [courseNameProp, fullNameProp, location.state]);
-
-  const handleGoBack = useCallback(() => {
-    if (onRestart) {
-      onRestart();
-      return;
-    }
-    if (window.history.length > 1) {
-      navigate(-1);
-    } else {
-      navigate("/certificate");
-    }
-  }, [navigate, onRestart]);
 
   if (!resolvedData?.fullName) {
     return <Navigate to="/certificate" replace />;
@@ -108,7 +97,12 @@ export function SuccessPage({
             variants={itemVariants}
             className="font-[Poppins] text-3xl font-extrabold tracking-wide text-white sm:text-4xl"
           >
-            Congratulations, {fullName}!
+            <span className="block bg-gradient-to-r from-[#F4A261] via-[#FFD166] to-[#2A9D8F] bg-clip-text text-transparent">
+              Congratulations!
+            </span>
+            <span className="mt-3 block w-full rounded-2xl border border-[#F4A261]/35 bg-gradient-to-r from-[#2A9D8F]/20 via-[#F4A261]/15 to-[#FFD166]/20 px-5 py-2.5 text-2xl text-[#FFFDF7] shadow-[0_0_30px_rgba(244,162,97,0.18)] sm:text-3xl">
+              {fullName}
+            </span>
           </motion.h1>
 
           <motion.p
@@ -117,10 +111,11 @@ export function SuccessPage({
           >
             <span className="font-semibold text-white">{fullName}</span> has
             successfully completed{" "}
-            <span className="font-semibold text-[#2A9D8F]">
-              {courseName || "the certified program"}
+            <span className="font-semibold uppercase text-[#F4A261]">
+              {courseName ? courseName.toUpperCase() : "CERTIFIED"}
             </span>{" "}
-            from <span className="font-semibold text-[#FFFDF7]">Jamia Academy</span>.
+            course from{" "}
+            <span className="font-semibold text-[#FFFDF7]">Jamia Academy</span>.
           </motion.p>
 
           <motion.div
@@ -171,23 +166,23 @@ export function SuccessPage({
             variants={itemVariants}
             className="mt-7 flex w-full flex-col gap-3"
           >
-            <Link
-              to="/certificate"
-              className="flex h-[50px] w-full items-center justify-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-[#0d1420] shadow-[0_4px_24px_rgba(255,255,255,0.22)] transition-all duration-300 hover:scale-[1.015] hover:shadow-[0_0_0_1px_rgba(255,255,255,0.5),0_12px_36px_rgba(255,255,255,0.3)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2A9D8F]"
+            <button
+              type="button"
+              onClick={() => setIsDownloadOpen(true)}
+              className="flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-[#0d1420] shadow-[0_4px_24px_rgba(255,255,255,0.22)] transition-all duration-300 hover:scale-[1.015] hover:shadow-[0_0_0_1px_rgba(255,255,255,0.5),0_12px_36px_rgba(255,255,255,0.3)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2A9D8F]"
             >
-              <FiShield className="h-4 w-4" aria-hidden="true" />
-              Verify Another Certificate
-            </Link>
+              <FiDownload className="h-4 w-4" aria-hidden="true" />
+              Download Certificate
+            </button>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={handleGoBack}
-                className="flex h-[46px] cursor-pointer items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-5 text-sm font-medium text-white transition-all duration-200 hover:border-white/30 hover:bg-white/[0.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2A9D8F]"
+              <Link
+                to="/certificate"
+                className="flex h-[46px] items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 text-xs font-medium text-white transition-all duration-200 hover:border-white/30 hover:bg-white/[0.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2A9D8F] sm:text-[13px]"
               >
-                <FiArrowLeft className="h-4 w-4" aria-hidden="true" />
-                Go Back
-              </button>
+                <FiRefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Verify Another Certificate
+              </Link>
 
               <Link
                 to="/"
@@ -200,6 +195,13 @@ export function SuccessPage({
           </motion.div>
         </motion.div>
       </GlassContainer>
+
+      <DownloadCertificateModal
+        open={isDownloadOpen}
+        fullName={fullName}
+        courseName={courseName}
+        onClose={() => setIsDownloadOpen(false)}
+      />
     </motion.section>
   );
 }

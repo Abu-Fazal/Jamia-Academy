@@ -248,7 +248,7 @@ Verifies a student certificate record.
 ```json
 {
   "success": false,
-  "message": "No student found with the provided details. No record exists for this course at Jamia Academy."
+  "message": "Record Not Found! Please verify your details and try again, or contact Jamia Academy for further assistance."
 }
 ```
 

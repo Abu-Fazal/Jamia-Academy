@@ -98,7 +98,7 @@ export function NotFoundPage({
             variants={itemVariants}
             className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#F4A261]"
           >
-            No Matching Record
+            	Details Not Matched
           </motion.p>
 
           <motion.h1
@@ -114,7 +114,7 @@ export function NotFoundPage({
             className="mt-3 max-w-md text-sm leading-relaxed text-white/70 sm:text-base"
           >
             {message ||
-              "We could not find a matching Jamia Academy certificate record with the details provided."}
+              "Record Not Found! Please verify your details and try again, or contact Jamia Academy for further assistance."}
           </motion.p>
 
           {(fullName || courseName) && (
