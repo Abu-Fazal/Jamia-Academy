@@ -26,6 +26,8 @@ function toIssuedCertificateResult(certificate) {
     courseId: String(certificate.courseId),
     certificateNo: certificate.certificateNo,
     registrationNo: certificate.registrationNo,
+    fullNameSnapshot: certificate.fullNameSnapshot,
+    fatherNameSnapshot: certificate.fatherNameSnapshot,
     courseNameSnapshot: certificate.courseNameSnapshot,
     durationMonthsSnapshot: certificate.durationMonthsSnapshot,
     skillsSnapshot: Array.isArray(certificate.skillsSnapshot)
@@ -144,6 +146,8 @@ export function createCertificateIssueService({
           studentId: student._id ?? input.studentId,
           courseId: course._id ?? input.courseId,
           registrationNo: settings.registrationNo,
+          fullNameSnapshot: student.fullName,
+          fatherNameSnapshot: student.fatherName,
           courseNameSnapshot: courseName,
           durationMonthsSnapshot: course.durationMonths,
           skillsSnapshot: [...course.skills],

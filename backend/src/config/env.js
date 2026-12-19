@@ -1,5 +1,13 @@
 import "dotenv/config";
 import { z } from "zod";
+import { MIN_ADMIN_JWT_SECRET_LENGTH } from "../shared/constants/auth.constants.js";
+
+function optionalTrimmedString(maxLength) {
+  return z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().trim().min(1).max(maxLength).optional()
+  );
+}
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -11,6 +19,20 @@ const envSchema = z.object({
       (val) => val.startsWith("mongodb://") || val.startsWith("mongodb+srv://"),
       "MONGODB_URI must be a valid MongoDB connection string"
     ),
+  ADMIN_USERNAME: optionalTrimmedString(80),
+  ADMIN_PASSWORD_HASH: optionalTrimmedString(512),
+  ADMIN_JWT_SECRET: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z
+      .string()
+      .trim()
+      .min(
+        MIN_ADMIN_JWT_SECRET_LENGTH,
+        `ADMIN_JWT_SECRET must be at least ${MIN_ADMIN_JWT_SECRET_LENGTH} characters`
+      )
+      .max(256)
+      .optional()
+  ),
   FRONTEND_ORIGIN: z
     .string()
     .trim()
@@ -57,5 +79,8 @@ export const env = Object.freeze({
   isTest: rawEnv.NODE_ENV === "test",
   port: rawEnv.PORT,
   mongodbUri: rawEnv.MONGODB_URI,
+  adminUsername: rawEnv.ADMIN_USERNAME || "",
+  adminPasswordHash: rawEnv.ADMIN_PASSWORD_HASH || "",
+  adminJwtSecret: rawEnv.ADMIN_JWT_SECRET || "",
   frontendOrigins: Object.freeze(parseOrigins(rawEnv.FRONTEND_ORIGIN)),
 });

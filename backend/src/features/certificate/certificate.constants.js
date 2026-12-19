@@ -29,6 +29,7 @@ export const SKILLS_LIMITS = Object.freeze({
 export const CERTIFICATE_SEQUENCE_WIDTH = 6;
 export const CERTIFICATE_SEQUENCE_MAX = 999999;
 export const INSTITUTE_SETTINGS_KEY = "institute";
+export const DEFAULT_VERIFICATION_BASE_URL = "https://www.jamiaacademy.in/certificate";
 
 export const CERTIFICATE_MESSAGES = Object.freeze({
   NOT_FOUND:

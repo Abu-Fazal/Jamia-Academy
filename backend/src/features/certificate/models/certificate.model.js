@@ -63,6 +63,16 @@ const certificateSchema = new mongoose.Schema(
       maxlength: 40,
       match: [REGISTRATION_NO_PATTERN, "Enter a valid registration number"],
     },
+    fullNameSnapshot: {
+      type: String,
+      trim: true,
+      maxlength: 60,
+    },
+    fatherNameSnapshot: {
+      type: String,
+      trim: true,
+      maxlength: 60,
+    },
     courseNameSnapshot: {
       type: String,
       trim: true,
@@ -148,6 +158,14 @@ certificateSchema.pre("validate", function normalizeAndValidateCertificate() {
 
   if (typeof this.registrationNo === "string") {
     this.registrationNo = normalizeUpperText(this.registrationNo);
+  }
+
+  if (typeof this.fullNameSnapshot === "string") {
+    this.fullNameSnapshot = normalizeDisplayText(this.fullNameSnapshot);
+  }
+
+  if (typeof this.fatherNameSnapshot === "string") {
+    this.fatherNameSnapshot = normalizeDisplayText(this.fatherNameSnapshot);
   }
 
   if (typeof this.courseNameSnapshot === "string") {

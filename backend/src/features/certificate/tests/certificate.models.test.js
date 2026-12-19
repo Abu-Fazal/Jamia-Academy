@@ -25,6 +25,8 @@ function buildIssuedCertificate(overrides = {}) {
     courseId: COURSE_ID,
     certificateNo: "jaadfa/26102301",
     registrationNo: "dl08/0036825",
+    fullNameSnapshot: "  Saqib   Tauqueer ",
+    fatherNameSnapshot: " Mohammad   Tauqueer ",
     courseNameSnapshot: "  Advanced   Diploma in Financial Accounting ",
     durationMonthsSnapshot: 6,
     skillsSnapshot: [" Tally Prime ", "tally prime", "MS Word"],
@@ -108,6 +110,8 @@ describe("certificate models", () => {
     assert.equal(await getValidationError(certificate), null);
     assert.equal(certificate.certificateNo, "JAADFA/26102301");
     assert.equal(certificate.registrationNo, "DL08/0036825");
+    assert.equal(certificate.fullNameSnapshot, "Saqib Tauqueer");
+    assert.equal(certificate.fatherNameSnapshot, "Mohammad Tauqueer");
     assert.equal(certificate.courseNameSnapshot, "Advanced Diploma in Financial Accounting");
     assert.equal(certificate.grade, "S");
     assert.deepEqual(certificate.skillsSnapshot, ["Tally Prime", "MS Word"]);

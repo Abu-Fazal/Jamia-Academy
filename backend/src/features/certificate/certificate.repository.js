@@ -1,3 +1,4 @@
+import { CERTIFICATE_STATUS } from "./certificate.constants.js";
 import { Certificate } from "./models/certificate.model.js";
 import { Student } from "./models/student.model.js";
 
@@ -28,6 +29,35 @@ export function createCertificateRepository({
     async createCertificate(certificateData) {
       const created = await CertificateModel.create(certificateData);
       return typeof created?.toObject === "function" ? created.toObject() : created;
+    },
+
+    async findById(certificateId) {
+      return CertificateModel.findById(certificateId).lean();
+    },
+
+    async findAll() {
+      return CertificateModel.find({}).sort({ issueDate: -1, createdAt: -1 }).lean();
+    },
+
+    async findByVerifyToken(verifyToken) {
+      return CertificateModel.findOne({ verifyToken }).lean();
+    },
+
+    async revokeById(certificateId, revokeData) {
+      const setData = {
+        status: CERTIFICATE_STATUS.REVOKED,
+        revokedAt: revokeData.revokedAt,
+      };
+
+      if (revokeData.revocationReason !== undefined) {
+        setData.revocationReason = revokeData.revocationReason;
+      }
+
+      return CertificateModel.findOneAndUpdate(
+        { _id: certificateId, status: CERTIFICATE_STATUS.ISSUED },
+        { $set: setData },
+        { new: true, runValidators: true }
+      ).lean();
     },
 
     async findStudentsByIdentity({ identityFullName, identityFatherName }) {

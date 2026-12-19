@@ -1,8 +1,13 @@
 import { HTTP_STATUS } from "../../shared/constants/http-status.js";
 import { createCertificateService } from "./certificate.service.js";
+import { createCertificateTokenLookupService } from "./services/certificate-token-lookup.service.js";
 import { validateVerifyCertificateInput } from "./certificate.validation.js";
+import { validateCertificateToken } from "./validators/certificate.validation.js";
 
-export function createCertificateController({ service = createCertificateService() } = {}) {
+export function createCertificateController({
+  service = createCertificateService(),
+  tokenLookupService = createCertificateTokenLookupService(),
+} = {}) {
   return {
     async verifyCertificate(req, res) {
       const validatedInput = validateVerifyCertificateInput(req.body);
@@ -23,6 +28,17 @@ export function createCertificateController({ service = createCertificateService
           fullName: result.data.fullName,
           courseName: result.data.courseName,
         },
+      });
+    },
+
+    async lookupCertificateByToken(req, res) {
+      const verifyToken = validateCertificateToken(req.params.token);
+      const certificate = await tokenLookupService.lookupByToken(verifyToken);
+
+      res.status(HTTP_STATUS.OK).json({
+        success: true,
+        message: "Certificate fetched successfully",
+        data: { certificate },
       });
     },
   };

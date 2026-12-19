@@ -121,6 +121,8 @@ describe("certificate issue service", () => {
     assert.equal(result.studentId, STUDENT_ID);
     assert.equal(result.courseId, COURSE_ID);
     assert.equal(result.registrationNo, "DL08/0036825");
+    assert.equal(result.fullNameSnapshot, "Saqib Tauqueer");
+    assert.equal(result.fatherNameSnapshot, "Mohammad Tauqueer");
     assert.equal(result.courseNameSnapshot, "Advanced Diploma in Financial Accounting");
     assert.equal(result.durationMonthsSnapshot, 6);
     assert.deepEqual(result.skillsSnapshot, ["Tally Prime", "GST"]);
@@ -135,6 +137,8 @@ describe("certificate issue service", () => {
     const saved = state.createdPayloads[0];
     assert.equal(saved.certificateNo, "JAADFA/26102301");
     assert.equal(saved.status, "issued");
+    assert.equal(saved.fullNameSnapshot, "Saqib Tauqueer");
+    assert.equal(saved.fatherNameSnapshot, "Mohammad Tauqueer");
     assert.notEqual(saved.skillsSnapshot, undefined);
   });
 

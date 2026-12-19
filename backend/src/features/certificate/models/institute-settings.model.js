@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import {
   CERTIFICATE_PREFIX_PATTERN,
+  DEFAULT_VERIFICATION_BASE_URL,
   INSTITUTE_SETTINGS_KEY,
   REGISTRATION_NO_PATTERN,
 } from "../certificate.constants.js";
@@ -51,7 +52,7 @@ const instituteSettingsSchema = new mongoose.Schema(
       required: true,
       trim: true,
       maxlength: 200,
-      default: "https://www.jamiaacademy.in/certificate",
+      default: DEFAULT_VERIFICATION_BASE_URL,
       validate: {
         validator: isValidHttpUrl,
         message: "Enter a valid HTTP or HTTPS verification URL",

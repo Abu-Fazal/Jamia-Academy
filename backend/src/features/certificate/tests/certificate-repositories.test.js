@@ -160,4 +160,98 @@ describe("certificate production repositories", () => {
       verifyToken: "token",
     });
   });
+
+  it("queries certificate lists, single records, and verify tokens using lean queries", async () => {
+    const calls = [];
+    const CertificateModel = {
+      find(filter) {
+        calls.push({ method: "find", filter });
+        return {
+          sort(sortSpec) {
+            calls.push({ method: "sort", sortSpec });
+            return {
+              async lean() {
+                return [{ _id: "certificate-1" }];
+              },
+            };
+          },
+        };
+      },
+      findById(id) {
+        calls.push({ method: "findById", id });
+        return {
+          async lean() {
+            return { _id: id };
+          },
+        };
+      },
+      findOne(filter) {
+        calls.push({ method: "findOne", filter });
+        return {
+          async lean() {
+            return { _id: "certificate-token" };
+          },
+        };
+      },
+    };
+    const repository = createCertificateRepository({ CertificateModel });
+
+    assert.deepEqual(await repository.findAll(), [{ _id: "certificate-1" }]);
+    assert.deepEqual(await repository.findById("certificate-1"), {
+      _id: "certificate-1",
+    });
+    assert.deepEqual(await repository.findByVerifyToken("token-value"), {
+      _id: "certificate-token",
+    });
+
+    assert.deepEqual(calls[0], { method: "find", filter: {} });
+    assert.deepEqual(calls[1], {
+      method: "sort",
+      sortSpec: { issueDate: -1, createdAt: -1 },
+    });
+    assert.deepEqual(calls[2], { method: "findById", id: "certificate-1" });
+    assert.deepEqual(calls[3], {
+      method: "findOne",
+      filter: { verifyToken: "token-value" },
+    });
+  });
+
+  it("revokes only issued certificates and conditionally stores the revocation reason", async () => {
+    const calls = [];
+    const CertificateModel = {
+      findOneAndUpdate(filter, update, options) {
+        calls.push({ filter, update, options });
+        return {
+          async lean() {
+            return { _id: "certificate-1", status: "revoked" };
+          },
+        };
+      },
+    };
+    const repository = createCertificateRepository({ CertificateModel });
+    const revokedAt = new Date("2026-12-20T00:00:00.000Z");
+
+    await repository.revokeById("certificate-1", { revokedAt });
+    await repository.revokeById("certificate-1", {
+      revokedAt,
+      revocationReason: "Wrong grade",
+    });
+
+    assert.deepEqual(calls[0].filter, {
+      _id: "certificate-1",
+      status: "issued",
+    });
+    assert.deepEqual(calls[0].update, {
+      $set: { status: "revoked", revokedAt },
+    });
+    assert.equal(calls[0].options.new, true);
+    assert.equal(calls[0].options.runValidators, true);
+    assert.deepEqual(calls[1].update, {
+      $set: {
+        status: "revoked",
+        revokedAt,
+        revocationReason: "Wrong grade",
+      },
+    });
+  });
 });

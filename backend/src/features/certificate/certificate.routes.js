@@ -24,5 +24,18 @@ export function createCertificateRouter({
       );
     });
 
+  router
+    .route("/token/:token")
+    .get(rateLimiter, asyncHandler(controller.lookupCertificateByToken.bind(controller)))
+    .all((_req, _res, next) => {
+      next(
+        new AppError(
+          "Method not allowed. Use GET /api/v1/certificates/token/:token",
+          HTTP_STATUS.METHOD_NOT_ALLOWED,
+          "METHOD_NOT_ALLOWED"
+        )
+      );
+    });
+
   return router;
 }

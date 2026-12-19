@@ -1,5 +1,6 @@
 import { ZodError } from "zod";
 import { HTTP_STATUS } from "../constants/http-status.js";
+import { AppError } from "../errors/app-error.js";
 import { logger } from "../utils/logger.js";
 
 function formatZodIssues(zodError) {
@@ -53,11 +54,15 @@ export function errorMiddleware(err, _req, res, _next) {
     );
   }
 
+  const isOperationalAppError = err instanceof AppError && err.isOperational === true;
+
   const payload = {
     success: false,
-    message: isServerError
-      ? "Unable to verify certificate right now. Please try again later."
-      : err.message || "Request failed",
+    message: isOperationalAppError
+      ? err.message
+      : isServerError
+        ? "Unable to verify certificate right now. Please try again later."
+        : err.message || "Request failed",
   };
 
   if (!isServerError && err?.details) {

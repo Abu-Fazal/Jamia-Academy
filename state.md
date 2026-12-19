@@ -4,10 +4,10 @@ Current execution state and task handoff log. Every agent and subagent must read
 
 ## Current Snapshot
 
-- **Active Phase**: Phase 2 - Production Certificate Migration (Chunk 2 Done)
-- **Current Focus**: Chunk 2 service layer complete: atomic counter-based certificate numbering, UTC course end date calculation from duration, secure verify token generation, and issue service storing course/student snapshots with duplicate-key retries. Legacy `Student` model and existing read-only `/api/v1/certificates/verify` flow remain untouched.
-- **Blocked / Waiting On**: Nothing for Chunk 2. Chunk 3 (admin API endpoints) awaits user go-ahead.
-- **Next Exact Step**: Implement Chunk 3: production routes/controllers for admin course, student, settings, issue/revoke operations and public token lookup, wired to Chunk 1 validators and Chunk 2 services.
+- **Active Phase**: Phase 2 - Production Certificate Migration (Chunk 3 Done)
+- **Current Focus**: Chunk 3 admin API complete: JWT admin login, course/student/settings CRUD, certificate issue/list/get/revoke, and public `GET /api/v1/certificates/token/:token` lookup. Issued certificates now snapshot student names alongside course details. Existing `/api/v1/certificates/verify` remains untouched.
+- **Blocked / Waiting On**: Nothing for Chunk 3. Awaiting user go-ahead for next phase/chunk (frontend integration or deployment checks).
+- **Next Exact Step**: Review Chunk 4 scope with user; in parallel, configure production env vars `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, `ADMIN_JWT_SECRET` before using admin routes, and sync model indexes during migration.
 
 ## Small-Chunk Roadmap
 
@@ -24,8 +24,30 @@ Current execution state and task handoff log. Every agent and subagent must read
 | C1-6 | Frontend `/certificate` integration review | DONE | Frontend now calls `POST /api/v1/certificates/verify`; live and local flows verified |
 | P2-1 | Production certificate schema: models, indexes, validators, tests | DONE | 5 models, 4 validator/utility files, 2 test files; legacy `Student` untouched |
 | P2-2 | Certificate numbering, UTC end date, verify token, issue service snapshots | DONE | Counter repository, date/number/token services, issue service with retries; 24 new tests added |
+| P2-3A | Admin auth (JWT) + course/student/settings CRUD API | DONE | Env admin login, auth middleware, login rate limit, admin routes, services/repos/validators, tests |
+| P2-3B | Admin certificate issue/list/get/revoke + public token lookup | DONE | Issue/list/get/revoke routes, student name snapshots, public token lookup, tests |
 
 ## Recent Agent Work Reports
+
+### 2026-12-19 - Certificate Issue, Revoke & Public Token Lookup API (Chunk 3B)
+- **Certificate Snapshots**: Added optional `fullNameSnapshot` and `fatherNameSnapshot` fields to `Certificate` with display-text normalization. The issue service now stores student names at issuance so later student edits or deletions do not change an issued certificate. Existing certificates without snapshots still fall back to the referenced student record.
+- **Certificate Repository**: Added lean `findById`, `findAll` (sorted by issue date and creation date descending), `findByVerifyToken`, and `revokeById` (updates only `status: "issued"` rows to `revoked`, sets `revokedAt`, and optionally stores `revocationReason`).
+- **Admin Certificate Routes**: Added `GET /api/v1/admin/certificates`, `POST /api/v1/admin/certificates`, `GET /api/v1/admin/certificates/:id`, and `POST /api/v1/admin/certificates/:id/revoke`, all behind admin auth and admin CORS. Issue requests pass through strict `validateIssueCertificateInput` (requires valid ObjectIds, date-only start date, optional date-only issue date, valid grade, and rejects derived fields). Revoke requests pass through `validateRevokeCertificateInput` and are allowed only for issued certificates; missing, already revoked, or non-issued certificates return safe `404`/`409` errors. Invalid methods return `405`.
+- **Revoke Service**: Added `certificate-management.service.js` with list/get/revoke logic. Revocation stores `revokedAt` as a UTC date-only timestamp from an injectable clock, rejects double revocation with `409 CERTIFICATE_ALREADY_REVOKED`, rejects non-issued statuses with `409 CERTIFICATE_NOT_ISSUED`, and maps status-race conflicts, cast/validation errors, and DB failures to safe `AppError`s.
+- **Public Token Lookup**: Added `GET /api/v1/certificates/token/:token` with the shared verification rate limiter and strict token format validation. Added `certificate-token-lookup.service.js` returning public metadata only (certificate number, registration number, student/father names, course name, duration, skills, grade, course dates, issue date, status, and `revokedAt`). Internal IDs, verify token, and revocation reason are not exposed. Malformed tokens return `400`, unknown tokens return `404 CERTIFICATE_NOT_FOUND`, and revoked certificates return `status: "revoked"` with `revokedAt`.
+- **Tests**: Added `certificate-token-lookup.service.test.js`, `certificate-management.service.test.js`, `certificate-admin.routes.test.js`, and `certificate-token.routes.test.js`; extended model, repository, and issue-service tests for name snapshots and new repository methods. `npm test` passes with 107 passed, 0 failed, 1 live-DB test skipped. `npm run lint` is clean and Prettier applied.
+- **Env / Deployment Notes**: Admin routes require `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` (`scrypt$<saltBase64url>$<hashBase64url>`), and `ADMIN_JWT_SECRET` (at least 32 characters). Existing verification endpoints keep working without these vars; admin login returns `503 ADMIN_AUTH_NOT_CONFIGURED` until they are set. Models keep `autoIndex: false`, so indexes must be synced during migration/deployment.
+- **Next**: Await Chunk 4 scope confirmation.
+
+### 2026-12-19 - Admin Auth & Master Data CRUD API (Chunk 3A)
+- **Admin Auth**: Added env-based admin configuration (`ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, `ADMIN_JWT_SECRET`) with optional empty handling in non-production. Installed `jsonwebtoken`. Implemented scrypt password verification (format `scrypt$<saltBase64url>$<hashBase64url>`), timing-safe username/password checks, HS256 JWT issuing with issuer `jamia-academy-api`, audience `jamia-academy-admin`, role `admin`, and 8-hour expiry. Missing/invalid auth configuration returns safe `503`; bad credentials return generic `401`.
+- **Auth Middleware & Login**: Added `createAdminAuthMiddleware` requiring `Authorization: Bearer <token>` and attaching verified admin claims to `req.admin`. Added `POST /api/v1/admin/auth/login` (rate-limited, 10 attempts per 15 minutes) and shared admin CORS with `Authorization` plus `GET/POST/PUT/PATCH/DELETE/OPTIONS` methods for allowlisted origins only. Verification CORS behavior is unchanged.
+- **Course CRUD**: Added lean repository methods (`findAll`, `create`, `updateById`, `deleteById`), `course.service.js`, controller, and routes `GET/POST /api/v1/admin/courses`, `GET/PATCH/DELETE /api/v1/admin/courses/:id`. Duplicate name/code maps to `409 COURSE_CONFLICT`; update with only `name` auto-fills `displayName`. Invalid IDs/missing courses return safe `400`/`404`.
+- **Student CRUD**: Extended student repository and added `student.service.js`, controller, and routes `GET/POST /api/v1/admin/students`, `GET/PATCH/DELETE /api/v1/admin/students/:id`. Identity keys (`normalizedFullName`, `normalizedFatherName`) are recomputed on create and merged updates. Missing records return `404 STUDENT_NOT_FOUND`.
+- **Institute Settings**: Added `settings.service.js`, `settings.validation.js`, controller, and routes `GET/PUT /api/v1/admin/settings`. Settings upsert requires `registrationNo` and `certificatePrefix` when creating; partial updates merge existing values and default `verificationBaseUrl` to `https://www.jamiaacademy.in/certificate`.
+- **Errors & Constants**: Added `CREATED`, `UNAUTHORIZED`, and `CONFLICT` HTTP statuses, shared auth constants, `DEFAULT_VERIFICATION_BASE_URL`, and preserved operational `AppError` messages in the error middleware (including `5xx`) while still masking non-operational server errors.
+- **Tests**: Added `admin-auth.test.js`, `admin-crud.services.test.js`, and `admin.routes.test.js` covering auth validation, scrypt/JWT login, token rejection cases, middleware, CRUD services, role-protected admin routes, validation rejections, CORS preflight, operational error messages, and login rate limiting. `npm test` passes with 89 passed, 0 failed, 1 live-DB test skipped. `npm run lint` is clean and Prettier formatting applied.
+- **Next**: Chunk 3B admin certificate issue/list/get/revoke routes and public `GET /api/v1/certificates/token/:token` lookup.
 
 ### 2026-12-19 - Certificate Numbering, Dates, Tokens & Issue Service (Chunk 2)
 - **Constants**: Added `CERTIFICATE_SEQUENCE_WIDTH` (6), `CERTIFICATE_SEQUENCE_MAX` (999999), and `INSTITUTE_SETTINGS_KEY` (`institute`); `InstituteSettings` default key now uses the shared constant.
