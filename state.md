@@ -4,10 +4,10 @@ Current execution state and task handoff log. Every agent and subagent must read
 
 ## Current Snapshot
 
-- **Active Phase**: Phase 2 - Full Stack Production Hardening (`C1-1` to `C1-6` Done)
-- **Current Focus**: Phone field removed end to end. Verification matches full name, father name, and course name while ignoring letter case and extra or missing spaces. CORS stays strict on the verification API, while status and health routes bypass CORS.
-- **Blocked / Waiting On**: User to commit, push, and redeploy frontend and backend on Vercel
-- **Next Exact Step**: Redeploy both projects, then test `/certificate` with mixed case and irregular spacing in name, father name, and course
+- **Active Phase**: Phase 2 - Production Certificate Migration (Chunk 1 Done)
+- **Current Focus**: Production schema finalized with `Course`, `CertificateStudent`, `Certificate`, `CertificateCounter`, and `InstituteSettings` Mongoose models, indexes, Zod validators, and tests. Legacy `Student` model and existing read-only `/api/v1/certificates/verify` flow remain untouched.
+- **Blocked / Waiting On**: Nothing for Chunk 1. Chunk 2 implementation awaits user go-ahead.
+- **Next Exact Step**: Implement Chunk 2: atomic certificate number generation, UTC course end date calculation, verify token generation, and issue service snapshots.
 
 ## Small-Chunk Roadmap
 
@@ -22,8 +22,17 @@ Current execution state and task handoff log. Every agent and subagent must read
 | C1-4 | `src/bootstrap/` (`app.js`, `server.js`, `register-modules.js`) & `src/index.js` | DONE | Express app, `GET /api/health`, `trust proxy`, Helmet, CORS, `10kb` JSON limit, Vercel default export |
 | C1-5 | Unit & integration tests (`features/certificate/tests/` & `tests/`) | DONE | 4 test files; 19/19 active tests pass, 1 live-DB test skipped (`TEST_MONGODB_URI` unset) |
 | C1-6 | Frontend `/certificate` integration review | DONE | Frontend now calls `POST /api/v1/certificates/verify`; live and local flows verified |
+| P2-1 | Production certificate schema: models, indexes, validators, tests | DONE | 5 models, 4 validator/utility files, 2 test files; legacy `Student` untouched |
 
 ## Recent Agent Work Reports
+
+### 2026-12-19 - Production Certificate Schema (Chunk 1)
+- **Models**: Added `Course` (`courses`), `CertificateStudent` (`certificate_students`), `Certificate` (`certificates`), `CertificateCounter` (`certificateCounters`), and `InstituteSettings` (`instituteSettings`) under `backend/src/features/certificate/models/`. Legacy `Student` model and `students` collection remain untouched for current verification.
+- **Indexes**: Unique course `code`, case-insensitive unique course `name`, certificate identity lookup index, unique partial indexes on `certificateNo` and `verifyToken` for optional pending drafts, certificate query indexes, and unique institute settings key. Models keep `autoIndex: false`, so indexes must be synced during migration or deployment.
+- **Certificate rules**: Issued and revoked certificates require certificate number, course snapshots, non-empty skills snapshot, grade, start/end/issue dates, and verify token. Revoked status also requires `revokedAt`. Date order is enforced (`courseEndDate > courseStartDate`, `issueDate >= courseEndDate`). `pending_info` drafts may omit issued-only fields.
+- **Validation**: Added strict Zod create/update validators for courses and students, plus issue, revoke, and public token validators for certificates. All reject unknown keys and operator-style keys; issue input cannot supply derived fields such as certificate number, snapshots, or end date. Dates use UTC date-only parsing.
+- **Tests**: Added `certificate.models.test.js` and `certificate.validation.test.js`. `npm test` passes with 42 passed, 0 failed, 1 live-DB test skipped. `npm run lint` and targeted Prettier check pass.
+- **Next**: Chunk 2 service layer for atomic certificate number generation, date calculation, token generation, and snapshot issuing.
 
 ### 2026-12-17 - Certificate Download Feature Added And Issue Date Removed
 - **Certificate Template**: Added a single native SVG template (`frontend/src/features/certificate/utils/certificateTemplate.js`) used by every export format. It embeds the Jamia Academy logo, Poppins fonts, a large centered `JAMIA ACADEMY` watermark at low opacity rotated behind the content, the student name and course message, and the footer line with website and verification text.
