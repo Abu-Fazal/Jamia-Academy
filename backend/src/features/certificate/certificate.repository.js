@@ -1,3 +1,4 @@
+import { Certificate } from "./models/certificate.model.js";
 import { Student } from "./models/student.model.js";
 
 function escapeRegex(text) {
@@ -19,8 +20,16 @@ const PUBLIC_PROJECTION = {
   COURSE: 1,
 };
 
-export function createCertificateRepository({ StudentModel = Student } = {}) {
+export function createCertificateRepository({
+  StudentModel = Student,
+  CertificateModel = Certificate,
+} = {}) {
   return {
+    async createCertificate(certificateData) {
+      const created = await CertificateModel.create(certificateData);
+      return typeof created?.toObject === "function" ? created.toObject() : created;
+    },
+
     async findStudentsByIdentity({ identityFullName, identityFatherName }) {
       const docs = await StudentModel.find({
         NAME: buildSpaceFlexibleRegex(identityFullName),

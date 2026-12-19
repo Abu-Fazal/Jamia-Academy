@@ -26,6 +26,10 @@ export const SKILLS_LIMITS = Object.freeze({
   MAX_LENGTH: 120,
 });
 
+export const CERTIFICATE_SEQUENCE_WIDTH = 6;
+export const CERTIFICATE_SEQUENCE_MAX = 999999;
+export const INSTITUTE_SETTINGS_KEY = "institute";
+
 export const CERTIFICATE_MESSAGES = Object.freeze({
   NOT_FOUND:
     "Record Not Found! Please verify your details and try again, or contact Jamia Academy for further assistance.",

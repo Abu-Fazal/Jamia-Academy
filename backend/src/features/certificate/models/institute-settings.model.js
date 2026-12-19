@@ -1,5 +1,9 @@
 import mongoose from "mongoose";
-import { CERTIFICATE_PREFIX_PATTERN, REGISTRATION_NO_PATTERN } from "../certificate.constants.js";
+import {
+  CERTIFICATE_PREFIX_PATTERN,
+  INSTITUTE_SETTINGS_KEY,
+  REGISTRATION_NO_PATTERN,
+} from "../certificate.constants.js";
 import { normalizeUpperText } from "../utils/normalize-certificate-data.js";
 import { normalizeDisplayText } from "../utils/normalize-student-data.js";
 
@@ -24,7 +28,7 @@ const instituteSettingsSchema = new mongoose.Schema(
       trim: true,
       lowercase: true,
       maxlength: 40,
-      default: "institute",
+      default: INSTITUTE_SETTINGS_KEY,
     },
     registrationNo: {
       type: String,

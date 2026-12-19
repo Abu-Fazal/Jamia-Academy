@@ -4,10 +4,10 @@ Current execution state and task handoff log. Every agent and subagent must read
 
 ## Current Snapshot
 
-- **Active Phase**: Phase 2 - Production Certificate Migration (Chunk 1 Done)
-- **Current Focus**: Production schema finalized with `Course`, `CertificateStudent`, `Certificate`, `CertificateCounter`, and `InstituteSettings` Mongoose models, indexes, Zod validators, and tests. Legacy `Student` model and existing read-only `/api/v1/certificates/verify` flow remain untouched.
-- **Blocked / Waiting On**: Nothing for Chunk 1. Chunk 2 implementation awaits user go-ahead.
-- **Next Exact Step**: Implement Chunk 2: atomic certificate number generation, UTC course end date calculation, verify token generation, and issue service snapshots.
+- **Active Phase**: Phase 2 - Production Certificate Migration (Chunk 2 Done)
+- **Current Focus**: Chunk 2 service layer complete: atomic counter-based certificate numbering, UTC course end date calculation from duration, secure verify token generation, and issue service storing course/student snapshots with duplicate-key retries. Legacy `Student` model and existing read-only `/api/v1/certificates/verify` flow remain untouched.
+- **Blocked / Waiting On**: Nothing for Chunk 2. Chunk 3 (admin API endpoints) awaits user go-ahead.
+- **Next Exact Step**: Implement Chunk 3: production routes/controllers for admin course, student, settings, issue/revoke operations and public token lookup, wired to Chunk 1 validators and Chunk 2 services.
 
 ## Small-Chunk Roadmap
 
@@ -23,8 +23,19 @@ Current execution state and task handoff log. Every agent and subagent must read
 | C1-5 | Unit & integration tests (`features/certificate/tests/` & `tests/`) | DONE | 4 test files; 19/19 active tests pass, 1 live-DB test skipped (`TEST_MONGODB_URI` unset) |
 | C1-6 | Frontend `/certificate` integration review | DONE | Frontend now calls `POST /api/v1/certificates/verify`; live and local flows verified |
 | P2-1 | Production certificate schema: models, indexes, validators, tests | DONE | 5 models, 4 validator/utility files, 2 test files; legacy `Student` untouched |
+| P2-2 | Certificate numbering, UTC end date, verify token, issue service snapshots | DONE | Counter repository, date/number/token services, issue service with retries; 24 new tests added |
 
 ## Recent Agent Work Reports
+
+### 2026-12-19 - Certificate Numbering, Dates, Tokens & Issue Service (Chunk 2)
+- **Constants**: Added `CERTIFICATE_SEQUENCE_WIDTH` (6), `CERTIFICATE_SEQUENCE_MAX` (999999), and `INSTITUTE_SETTINGS_KEY` (`institute`); `InstituteSettings` default key now uses the shared constant.
+- **Numbering**: Certificate number format is `{prefix}{courseCode}/{YY}{6-digit sequence}` (for example `JAADFA/26102301`), with the year taken from the UTC issue date. The counter document key is `{COURSE_CODE}-{YY}` and is incremented atomically via `findOneAndUpdate` with `$inc` and `upsert: true`, retrying duplicate-key upsert races. Invalid prefix/code/date configuration and exhausted or invalid sequences return safe `503` errors.
+- **UTC Dates**: `addMonthsUtc` adds whole months in UTC and clamps month-end dates to the target month's last day (for example Jan 31 + 1 month = Feb 28, leap year = Feb 29). The date service normalizes date-only UTC values, computes `courseEndDate` from `courseStartDate` plus `course.durationMonths`, defaults issue date to UTC today when omitted, and rejects issue dates before the course end date.
+- **Verify Token**: Uses `randomBytes(24).toString("base64url")` to produce URL-safe 32-character tokens matching `VERIFY_TOKEN_PATTERN`, designed for the planned `https://www.jamiaacademy.in/certificate?token=<verifyToken>` lookup.
+- **Issue Service**: Loads `CertificateStudent`, active `Course`, and `InstituteSettings`; rejects missing/incomplete records with safe domain errors; stores course name, duration, skills, registration number, dates, grade, certificate number, token, and `issued` status on the `Certificate`. Retries with a fresh number and token on duplicate-key conflicts, and maps Mongoose validation/cast failures safely.
+- **Repositories**: Added lean read repositories for course, student, settings, and counter, plus `createCertificate` on the existing certificate repository. Legacy verification queries and response contract are unchanged.
+- **Tests**: Added `certificate-date.service.test.js`, `certificate-number-token.service.test.js`, `certificate-repositories.test.js`, and `certificate-issue.service.test.js`. `npm test` passes with 66 passed, 0 failed, 1 live-DB test skipped. `npm run lint` is clean and targeted Prettier check passes on all new/changed files.
+- **Next**: Chunk 3 API layer for admin CRUD, issue/revoke, and public token lookup routes.
 
 ### 2026-12-19 - Production Certificate Schema (Chunk 1)
 - **Models**: Added `Course` (`courses`), `CertificateStudent` (`certificate_students`), `Certificate` (`certificates`), `CertificateCounter` (`certificateCounters`), and `InstituteSettings` (`instituteSettings`) under `backend/src/features/certificate/models/`. Legacy `Student` model and `students` collection remain untouched for current verification.
