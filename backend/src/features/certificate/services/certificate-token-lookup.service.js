@@ -1,8 +1,11 @@
 import { connectToDatabase } from "../../../config/database.js";
 import { HTTP_STATUS } from "../../../shared/constants/http-status.js";
 import { AppError } from "../../../shared/errors/app-error.js";
+import { DEFAULT_VERIFICATION_BASE_URL, INSTITUTE_SETTINGS_KEY } from "../certificate.constants.js";
 import { createCertificateRepository } from "../certificate.repository.js";
+import { createInstituteSettingsRepository } from "../repositories/institute-settings.repository.js";
 import { createStudentRepository } from "../repositories/student.repository.js";
+import { normalizeDisplayText } from "../utils/normalize-student-data.js";
 import { toServiceError } from "./service-error.utils.js";
 
 const LOOKUP_ERROR_OPTIONS = Object.freeze({
@@ -18,7 +21,7 @@ function notFoundError() {
   return new AppError("Certificate not found", HTTP_STATUS.NOT_FOUND, "CERTIFICATE_NOT_FOUND");
 }
 
-function toPublicCertificateData(certificate, student) {
+function toPublicCertificateData(certificate, student, verificationBaseUrl) {
   return {
     certificateNo: certificate.certificateNo,
     registrationNo: certificate.registrationNo,
@@ -33,12 +36,14 @@ function toPublicCertificateData(certificate, student) {
     issueDate: certificate.issueDate,
     status: certificate.status,
     revokedAt: certificate.revokedAt ?? null,
+    verificationBaseUrl,
   };
 }
 
 export function createCertificateTokenLookupService({
   certificateRepository = createCertificateRepository(),
   studentRepository = createStudentRepository(),
+  settingsRepository = createInstituteSettingsRepository(),
   connectDb = connectToDatabase,
 } = {}) {
   return {
@@ -63,7 +68,11 @@ export function createCertificateTokenLookupService({
           }
         }
 
-        return toPublicCertificateData(certificate, student);
+        const settings = await settingsRepository.findByKey(INSTITUTE_SETTINGS_KEY);
+        const verificationBaseUrl =
+          normalizeDisplayText(settings?.verificationBaseUrl) || DEFAULT_VERIFICATION_BASE_URL;
+
+        return toPublicCertificateData(certificate, student, verificationBaseUrl);
       } catch (error) {
         throw toServiceError(error, LOOKUP_ERROR_OPTIONS);
       }

@@ -3,6 +3,11 @@ import poppinsRegularUrl from "../../../assets/fonts/Poppins/Poppins-Regular.wof
 import poppinsSemiBoldUrl from "../../../assets/fonts/Poppins/Poppins-SemiBold.woff2?url";
 import poppinsBoldUrl from "../../../assets/fonts/Poppins/Poppins-Bold.woff2?url";
 import poppinsExtraBoldUrl from "../../../assets/fonts/Poppins/Poppins-ExtraBold.woff2?url";
+import {
+  createVerificationQrDataUrl,
+  formatCertificateDate,
+  formatCourseDuration,
+} from "./certificateDisplay";
 
 export const CERTIFICATE_WIDTH = 1200;
 export const CERTIFICATE_HEIGHT = 848;
@@ -16,6 +21,11 @@ function escapeXml(value) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
+}
+
+function normalizeText(value, fallback = "") {
+  const text = typeof value === "string" ? value.trim() : "";
+  return text || fallback;
 }
 
 function fetchAsDataUrl(url) {
@@ -114,12 +124,51 @@ function buildFontCss(assets) {
   `;
 }
 
-export async function buildCertificateSvg({ fullName, courseName }) {
+export async function buildCertificateSvg({ fullName, courseName, certificate }) {
   const assets = await getTemplateAssets();
 
-  const studentName = String(fullName || "Student").trim() || "Student";
-  const course = (String(courseName || "Certified Course").trim() || "Certified Course")
-    .toUpperCase();
+  const studentName =
+    normalizeText(certificate?.fullName || fullName, "Student");
+  const course = normalizeText(
+    certificate?.courseName || courseName,
+    "Certified Course"
+  ).toUpperCase();
+
+  const fatherName = normalizeText(certificate?.fatherName);
+  const certificateNo = normalizeText(certificate?.certificateNo);
+  const registrationNo = normalizeText(certificate?.registrationNo);
+  const grade = normalizeText(certificate?.grade);
+  const duration = formatCourseDuration(certificate?.durationMonths);
+  const issueDate = formatCertificateDate(certificate?.issueDate);
+  const courseStartDate = formatCertificateDate(certificate?.courseStartDate);
+  const courseEndDate = formatCertificateDate(certificate?.courseEndDate);
+  const coursePeriod =
+    courseStartDate && courseEndDate
+      ? `${courseStartDate} to ${courseEndDate}`
+      : courseStartDate || courseEndDate;
+
+  const skills = Array.isArray(certificate?.skills)
+    ? certificate.skills
+        .map((skill) => normalizeText(skill))
+        .filter(Boolean)
+    : [];
+
+  const hasRichDetails = Boolean(
+    certificate &&
+      (certificateNo ||
+        registrationNo ||
+        fatherName ||
+        skills.length > 0 ||
+        duration ||
+        grade ||
+        issueDate ||
+        coursePeriod)
+  );
+
+  const qrCodeDataUrl =
+    hasRichDetails && certificate?.verifyUrl
+      ? await createVerificationQrDataUrl(certificate.verifyUrl).catch(() => "")
+      : "";
 
   const nameFit = fitText(studentName.toUpperCase(), {
     baseSize: 58,
@@ -138,6 +187,97 @@ export async function buildCertificateSvg({ fullName, courseName }) {
   const safeCourse = escapeXml(course);
   const safeAria = escapeXml(`${studentName} certificate from Jamia Academy`);
   const fontCss = buildFontCss(assets);
+
+  const metaMarkup = [];
+
+  if (certificateNo) {
+    const fit = fitText(certificateNo, {
+      baseSize: 18,
+      minSize: 11,
+      maxWidth: 270,
+      charFactor: 0.62,
+    });
+
+    metaMarkup.push(`
+  <text x="90" y="104" font-family="${FONT_FAMILY}" font-size="10" font-weight="600" letter-spacing="2" fill="#7A8394">CERTIFICATE NO.</text>
+  <text x="90" y="130" font-family="${FONT_FAMILY}" font-size="${fit.fontSize}" font-weight="700" fill="#1F2430"${fit.squeezeAttrs}>${escapeXml(certificateNo)}</text>`);
+  }
+
+  if (registrationNo) {
+    const fit = fitText(registrationNo, {
+      baseSize: 18,
+      minSize: 11,
+      maxWidth: 270,
+      charFactor: 0.62,
+    });
+
+    metaMarkup.push(`
+  <text x="1110" y="104" text-anchor="end" font-family="${FONT_FAMILY}" font-size="10" font-weight="600" letter-spacing="2" fill="#7A8394">REGISTRATION NO.</text>
+  <text x="1110" y="130" text-anchor="end" font-family="${FONT_FAMILY}" font-size="${fit.fontSize}" font-weight="700" fill="#1F2430"${fit.squeezeAttrs}>${escapeXml(registrationNo)}</text>`);
+  }
+
+  const detailMarkup = [];
+  let detailY = fatherName ? 594 : 586;
+
+  if (skills.length > 0) {
+    const skillsText = `Skills: ${skills.join(", ")}`;
+    const fit = fitText(skillsText, {
+      baseSize: 14,
+      minSize: 9,
+      maxWidth: 800,
+      charFactor: 0.52,
+    });
+
+    detailMarkup.push(
+      `<text x="90" y="${detailY}" font-family="${FONT_FAMILY}" font-size="${fit.fontSize}" font-weight="500" fill="#3E4757"${fit.squeezeAttrs}>${escapeXml(skillsText)}</text>`
+    );
+    detailY += 28;
+  }
+
+  const summaryParts = [];
+  if (duration) {
+    summaryParts.push(`Duration: ${duration}`);
+  }
+  if (grade) {
+    summaryParts.push(`Grade: ${grade}`);
+  }
+  if (issueDate) {
+    summaryParts.push(`Issue Date: ${issueDate}`);
+  }
+
+  if (summaryParts.length > 0) {
+    detailMarkup.push(
+      `<text x="90" y="${detailY}" font-family="${FONT_FAMILY}" font-size="14" font-weight="600" fill="#1F2430">${escapeXml(summaryParts.join("   \u2022   "))}</text>`
+    );
+    detailY += 28;
+  }
+
+  if (coursePeriod) {
+    detailMarkup.push(
+      `<text x="90" y="${detailY}" font-family="${FONT_FAMILY}" font-size="14" font-weight="500" fill="#5B6475">Course Period: ${escapeXml(coursePeriod)}</text>`
+    );
+  }
+
+  const qrMarkup = qrCodeDataUrl
+    ? `
+  <g>
+    <rect x="940" y="548" width="150" height="150" rx="14" fill="#FFFFFF" stroke="#2A9D8F" stroke-width="1.5" opacity="0.95"/>
+    <image href="${qrCodeDataUrl}" x="952" y="560" width="126" height="126" preserveAspectRatio="xMidYMid meet"/>
+    <text x="1015" y="714" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="10" font-weight="700" letter-spacing="1.6" fill="#2A9D8F">SCAN TO VERIFY</text>
+  </g>`
+    : "";
+
+  const fatherMarkup = fatherName
+    ? `
+  <text x="600" y="430" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="18" font-weight="500" fill="#5B6475">Father&apos;s Name: ${escapeXml(fatherName)}</text>`
+    : "";
+
+  const completedY = fatherName ? 468 : 446;
+  const courseY = fatherName ? 522 : 504;
+  const courseLineY = fatherName ? 556 : 548;
+  const footerLineY = hasRichDetails ? 724 : 716;
+  const footerTextY = hasRichDetails ? 756 : 752;
+  const footerSubY = hasRichDetails ? 782 : 778;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 ${CERTIFICATE_WIDTH} ${CERTIFICATE_HEIGHT}" preserveAspectRatio="xMidYMid meet" style="background:#FBF7EC" role="img" aria-label="${safeAria}">
   <defs>
@@ -173,6 +313,7 @@ export async function buildCertificateSvg({ fullName, courseName }) {
   <rect x="48" y="48" width="1104" height="752" rx="12" fill="none" stroke="#F4A261" stroke-width="1.5" opacity="0.85"/>
 
   <image href="${assets.logo}" x="380" y="60" width="440" height="150" preserveAspectRatio="xMidYMid meet"/>
+${metaMarkup.join("")}
 
   <text x="600" y="248" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="25" font-weight="700" letter-spacing="6" fill="#2A9D8F">CERTIFICATE OF COMPLETION</text>
 
@@ -184,17 +325,20 @@ export async function buildCertificateSvg({ fullName, courseName }) {
 
   <text x="600" y="384" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="${nameFit.fontSize}" font-weight="800" fill="#1F2430"${nameFit.squeezeAttrs}>${safeNameUpper}</text>
   <line x1="430" y1="404" x2="770" y2="404" stroke="url(#nameRule)" stroke-width="2"/>
+${fatherMarkup}
 
-  <text x="600" y="446" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="22" font-weight="400" fill="#5B6475">has successfully completed</text>
+  <text x="600" y="${completedY}" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="22" font-weight="400" fill="#5B6475">has successfully completed</text>
 
-  <text x="600" y="504" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="${courseFit.fontSize}" font-weight="700" fill="#2A9D8F"${courseFit.squeezeAttrs}>${safeCourse}</text>
+  <text x="600" y="${courseY}" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="${courseFit.fontSize}" font-weight="700" fill="#2A9D8F"${courseFit.squeezeAttrs}>${safeCourse}</text>
 
-  <text x="600" y="548" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="22" font-weight="400" fill="#5B6475">course from Jamia Academy.</text>
+  <text x="600" y="${courseLineY}" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="22" font-weight="400" fill="#5B6475">course from Jamia Academy.</text>
+${detailMarkup.join("")}
+${qrMarkup}
 
-  <line x1="100" y1="716" x2="1100" y2="716" stroke="#2A9D8F" stroke-width="1.2" opacity="0.28"/>
+  <line x1="100" y1="${footerLineY}" x2="1100" y2="${footerLineY}" stroke="#2A9D8F" stroke-width="1.2" opacity="0.28"/>
 
-  <text x="600" y="752" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="16" font-weight="600" letter-spacing="1.3" fill="#2A9D8F">Jamia Academy • 100% Free Courses for Orphans • www.jamiaacademy.in</text>
+  <text x="600" y="${footerTextY}" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="16" font-weight="600" letter-spacing="1.3" fill="#2A9D8F">Jamia Academy • 100% Free Courses for Orphans • www.jamiaacademy.in</text>
 
-  <text x="600" y="778" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="12" font-weight="400" letter-spacing="1.6" fill="#7A8394">OFFICIAL CERTIFICATE VERIFICATION • VERIFIED STUDENT RECORD</text>
+  <text x="600" y="${footerSubY}" text-anchor="middle" font-family="${FONT_FAMILY}" font-size="12" font-weight="400" letter-spacing="1.6" fill="#7A8394">OFFICIAL CERTIFICATE VERIFICATION • VERIFIED STUDENT RECORD</text>
 </svg>`;
 }

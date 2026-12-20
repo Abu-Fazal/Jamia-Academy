@@ -1,7 +1,11 @@
 import { connectToDatabase } from "../../../config/database.js";
 import { HTTP_STATUS } from "../../../shared/constants/http-status.js";
 import { AppError } from "../../../shared/errors/app-error.js";
-import { CERTIFICATE_STATUS, INSTITUTE_SETTINGS_KEY } from "../certificate.constants.js";
+import {
+  CERTIFICATE_STATUS,
+  DEFAULT_CERTIFICATE_GRADE,
+  INSTITUTE_SETTINGS_KEY,
+} from "../certificate.constants.js";
 import { createCertificateRepository } from "../certificate.repository.js";
 import { createCourseRepository } from "../repositories/course.repository.js";
 import { createInstituteSettingsRepository } from "../repositories/institute-settings.repository.js";
@@ -76,14 +80,6 @@ export function createCertificateIssueService({
           throw new AppError("Course record not found", HTTP_STATUS.NOT_FOUND, "COURSE_NOT_FOUND");
         }
 
-        if (course.isActive === false) {
-          throw new AppError(
-            "Course is not active for certificate issuance",
-            HTTP_STATUS.BAD_REQUEST,
-            "COURSE_INACTIVE"
-          );
-        }
-
         if (!Number.isInteger(course.durationMonths) || course.durationMonths < 1) {
           throw new AppError(
             "Course duration is invalid for certificate issuance",
@@ -151,7 +147,7 @@ export function createCertificateIssueService({
           courseNameSnapshot: courseName,
           durationMonthsSnapshot: course.durationMonths,
           skillsSnapshot: [...course.skills],
-          grade: input.grade,
+          grade: input.grade ?? DEFAULT_CERTIFICATE_GRADE,
           courseStartDate,
           courseEndDate,
           issueDate,

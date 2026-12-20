@@ -50,24 +50,24 @@ export function assertSafePayload(payload) {
   }
 }
 
+export function typeErrorMessages(requiredMessage, invalidTypeMessage) {
+  return {
+    error: (issue) => (issue.input === undefined ? requiredMessage : invalidTypeMessage),
+  };
+}
+
 export function validatePayload(schema, payload) {
   assertSafePayload(payload);
   return schema.parse(payload);
 }
 
 export const objectIdSchema = z
-  .string({
-    required_error: "Identifier is required",
-    invalid_type_error: "Invalid identifier",
-  })
+  .string(typeErrorMessages("Identifier is required", "Invalid identifier"))
   .trim()
   .regex(OBJECT_ID_PATTERN, "Invalid identifier");
 
 export const dateOnlySchema = z
-  .string({
-    required_error: "Date is required",
-    invalid_type_error: "Invalid date",
-  })
+  .string(typeErrorMessages("Date is required", "Invalid date"))
   .trim()
   .refine(
     (value) => DATE_ONLY_PATTERN.test(value) && parseDateOnlyToUtc(value) !== null,

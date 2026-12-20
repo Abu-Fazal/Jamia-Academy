@@ -27,7 +27,6 @@ const COURSE_DOC = {
   code: "AEX",
   durationMonths: 3,
   skills: ["Pivot Tables", "Data Cleaning"],
-  isActive: true,
   createdAt: new Date("2026-01-01T00:00:00.000Z"),
   updatedAt: new Date("2026-01-02T00:00:00.000Z"),
 };
@@ -75,7 +74,6 @@ describe("course service", () => {
         code: "AEX",
         durationMonths: 3,
         skills: ["Pivot Tables", "Data Cleaning"],
-        isActive: true,
         createdAt: COURSE_DOC.createdAt,
         updatedAt: COURSE_DOC.updatedAt,
       },

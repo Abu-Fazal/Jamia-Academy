@@ -18,7 +18,6 @@ function buildCourse(overrides = {}) {
     code: "ADFA",
     durationMonths: 6,
     skills: ["Tally Prime", "GST"],
-    isActive: true,
     ...overrides,
   };
 }
@@ -195,18 +194,6 @@ describe("certificate issue service", () => {
         },
         code: "COURSE_NOT_FOUND",
         statusCode: 404,
-      },
-      {
-        name: "inactive course",
-        dependencies: {
-          courseRepository: {
-            async findById() {
-              return buildCourse({ isActive: false });
-            },
-          },
-        },
-        code: "COURSE_INACTIVE",
-        statusCode: 400,
       },
       {
         name: "invalid course duration",

@@ -20,6 +20,13 @@ export function registerModules(app, options = {}) {
     });
   });
 
+  app.get("/api/v1/admin", (_req, res) => {
+    res.status(HTTP_STATUS.OK).json({
+      success: true,
+      message: "Jamia Academy Admin API is running",
+    });
+  });
+
   const certificateRouter =
     options.certificateRouter ||
     createCertificateRouter({

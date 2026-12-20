@@ -53,7 +53,7 @@ describe("certificate models", () => {
     assert.equal(course.displayName, "ADVANCED DIPLOMA IN FINANCIAL ACCOUNTING");
     assert.equal(course.code, "ADFA");
     assert.deepEqual(course.skills, ["Tally Prime", "MS Word"]);
-    assert.equal(course.isActive, true);
+    assert.equal(course.isActive, undefined);
     assert.equal(Course.collection.name, "courses");
 
     const indexes = Course.schema.indexes();
@@ -63,7 +63,7 @@ describe("certificate models", () => {
     assert.equal(codeIndex[1].unique, true);
     assert.equal(nameIndex[1].unique, true);
     assert.equal(nameIndex[1].collation.locale, "en");
-    assert.ok(indexes.some(([fields]) => fields.isActive === 1 && fields.name === 1));
+    assert.ok(!indexes.some(([fields]) => fields.isActive !== undefined));
   });
 
   it("rejects invalid Course field values", async () => {

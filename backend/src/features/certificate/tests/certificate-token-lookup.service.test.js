@@ -33,8 +33,15 @@ function createLookupHarness({
   student = null,
   repository = {},
   studentRepository = {},
+  settings = { key: "institute", verificationBaseUrl: "https://www.jamiaacademy.in/certificate" },
+  settingsRepository = {},
 } = {}) {
-  const state = { tokens: [], studentIds: [], studentLookupCalls: 0 };
+  const state = {
+    tokens: [],
+    studentIds: [],
+    studentLookupCalls: 0,
+    settingsKeys: [],
+  };
   const service = createCertificateTokenLookupService({
     connectDb: async () => {},
     certificateRepository: {
@@ -51,6 +58,13 @@ function createLookupHarness({
         return student;
       },
       ...studentRepository,
+    },
+    settingsRepository: {
+      async findByKey(key) {
+        state.settingsKeys.push(key);
+        return settings;
+      },
+      ...settingsRepository,
     },
   });
   return { service, state };
@@ -90,12 +104,26 @@ describe("certificate token lookup service", () => {
       issueDate: new Date("2026-12-12T00:00:00.000Z"),
       status: "issued",
       revokedAt: null,
+      verificationBaseUrl: "https://www.jamiaacademy.in/certificate",
     });
+    assert.deepEqual(state.settingsKeys, ["institute"]);
     assert.equal("id" in result, false);
     assert.equal("studentId" in result, false);
     assert.equal("courseId" in result, false);
     assert.equal("verifyToken" in result, false);
     assert.equal("revocationReason" in result, false);
+  });
+
+  it("returns the configured verification base URL and falls back to the default", async () => {
+    const configured = createLookupHarness({
+      settings: { key: "institute", verificationBaseUrl: "http://localhost:5173/certificate" },
+    });
+    const configuredResult = await configured.service.lookupByToken(VERIFY_TOKEN);
+    assert.equal(configuredResult.verificationBaseUrl, "http://localhost:5173/certificate");
+
+    const missing = createLookupHarness({ settings: null });
+    const missingResult = await missing.service.lookupByToken(VERIFY_TOKEN);
+    assert.equal(missingResult.verificationBaseUrl, "https://www.jamiaacademy.in/certificate");
   });
 
   it("falls back to the student record when name snapshots are missing", async () => {

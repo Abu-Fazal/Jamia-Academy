@@ -61,10 +61,6 @@ const courseSchema = new mongoose.Schema(
         message: `Course skills must contain 1 to ${SKILLS_LIMITS.MAX} items of up to ${SKILLS_LIMITS.MAX_LENGTH} characters`,
       },
     },
-    isActive: {
-      type: Boolean,
-      default: true,
-    },
   },
   {
     collection: "courses",
@@ -103,6 +99,5 @@ courseSchema.index(
     collation: { locale: "en", strength: 2 },
   }
 );
-courseSchema.index({ isActive: 1, name: 1 }, { name: "idx_course_active_name" });
 
 export const Course = mongoose.models.Course || mongoose.model("Course", courseSchema);

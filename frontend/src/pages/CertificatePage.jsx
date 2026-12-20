@@ -1,12 +1,20 @@
+import { useSearchParams } from "react-router-dom";
 import SEO from "../shared/seo/SEO";
 import SpaceBackground from "../shared/components/background/SpaceBackground";
-import { PageHeading, CertificateCard } from "../features/certificate/components";
+import {
+  PageHeading,
+  CertificateCard,
+  TokenCertificatePage,
+} from "../features/certificate/components";
 import { PAGE_CONTENT } from "../features/certificate/data/certificate.data";
 
 const PAGE_TITLE = `${PAGE_CONTENT.title} · Jamia Academy`;
 const PAGE_DESCRIPTION = PAGE_CONTENT.subtitle;
 
 export default function Certificate() {
+  const [searchParams] = useSearchParams();
+  const hasToken = searchParams.has("token");
+  const token = (searchParams.get("token") || "").trim();
   const canonicalUrl = "https://www.jamiaacademy.in/certificate";
 
   const structuredData = {
@@ -29,8 +37,14 @@ export default function Certificate() {
       <div className="relative min-h-screen w-full overflow-hidden">
         <SpaceBackground />
         <main className="relative z-10 flex min-h-screen w-full flex-col items-center justify-center px-4 py-18 sm:px-6">
-          <PageHeading />
-          <CertificateCard />
+          {hasToken ? (
+            <TokenCertificatePage token={token} />
+          ) : (
+            <>
+              <PageHeading />
+              <CertificateCard />
+            </>
+          )}
         </main>
       </div>
     </>

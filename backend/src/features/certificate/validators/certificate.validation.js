@@ -1,19 +1,25 @@
 import { z } from "zod";
-import { GRADE_PATTERN, VERIFY_TOKEN_PATTERN } from "../certificate.constants.js";
+import {
+  DEFAULT_CERTIFICATE_GRADE,
+  GRADE_PATTERN,
+  VERIFY_TOKEN_PATTERN,
+} from "../certificate.constants.js";
 import { normalizeUpperText } from "../utils/normalize-certificate-data.js";
 import { normalizeDisplayText } from "../utils/normalize-student-data.js";
-import { dateOnlySchema, objectIdSchema, validatePayload } from "./validation.utils.js";
+import {
+  dateOnlySchema,
+  objectIdSchema,
+  typeErrorMessages,
+  validatePayload,
+} from "./validation.utils.js";
 
 const gradeSchema = z
-  .string({
-    required_error: "Grade is required",
-    invalid_type_error: "Invalid grade",
-  })
+  .string(typeErrorMessages("Grade is required", "Invalid grade"))
   .transform(normalizeUpperText)
   .refine((value) => GRADE_PATTERN.test(value), "Enter a valid grade");
 
 const revocationReasonSchema = z
-  .string({ invalid_type_error: "Invalid revocation reason" })
+  .string({ error: "Invalid revocation reason" })
   .transform(normalizeDisplayText)
   .refine(
     (value) => value.length >= 3 && value.length <= 300,
@@ -21,10 +27,7 @@ const revocationReasonSchema = z
   );
 
 const verifyTokenSchema = z
-  .string({
-    required_error: "Certificate token is required",
-    invalid_type_error: "Invalid certificate token",
-  })
+  .string(typeErrorMessages("Certificate token is required", "Invalid certificate token"))
   .trim()
   .regex(VERIFY_TOKEN_PATTERN, "Invalid certificate token");
 
@@ -34,7 +37,7 @@ export const issueCertificateSchema = z
     courseId: objectIdSchema,
     courseStartDate: dateOnlySchema,
     issueDate: dateOnlySchema.optional(),
-    grade: gradeSchema,
+    grade: gradeSchema.optional().default(DEFAULT_CERTIFICATE_GRADE),
   })
   .strict();
 

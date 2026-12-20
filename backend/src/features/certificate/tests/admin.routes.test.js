@@ -49,7 +49,6 @@ function buildAdminApp(overrides = {}) {
           code: "AEX",
           durationMonths: 3,
           skills: ["Pivot Tables"],
-          isActive: true,
         },
       ];
     },
@@ -61,7 +60,6 @@ function buildAdminApp(overrides = {}) {
         code: "AEX",
         durationMonths: 3,
         skills: ["Pivot Tables"],
-        isActive: true,
       };
     },
     async createCourse(input) {
@@ -178,6 +176,16 @@ describe("admin routes", () => {
     assert.equal(getLogin.status, 405);
   });
 
+  it("serves direct admin status check without an Origin header", async () => {
+    const { app } = buildAdminApp();
+
+    const res = await request(app).get("/api/v1/admin");
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.success, true);
+    assert.equal(res.body.message, "Jamia Academy Admin API is running");
+  });
+
   it("protects admin routes and requires an allowlisted origin", async () => {
     const { app } = buildAdminApp();
 
@@ -244,12 +252,12 @@ describe("admin routes", () => {
     const update = await auth(
       request(app)
         .patch(`/api/v1/admin/courses/${"b".repeat(24)}`)
-        .send({ durationMonths: 6, isActive: false })
+        .send({ durationMonths: 6 })
     );
     assert.equal(update.status, 200);
     assert.deepEqual(state.courseUpdateInputs[0], {
       id: "b".repeat(24),
-      input: { durationMonths: 6, isActive: false },
+      input: { durationMonths: 6 },
     });
 
     const invalidCreate = await auth(

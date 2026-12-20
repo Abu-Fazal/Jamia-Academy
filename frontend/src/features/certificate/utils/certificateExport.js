@@ -130,7 +130,12 @@ function triggerDownload(blob, fileName) {
   }, 1500);
 }
 
-export async function downloadCertificate({ fullName, courseName, format }) {
+export async function downloadCertificate({
+  fullName,
+  courseName,
+  certificate,
+  format,
+}) {
   const selected = FORMAT_MAP[format] || FORMAT_MAP[DEFAULT_CERTIFICATE_FORMAT];
 
   if (typeof document !== "undefined" && document.fonts?.ready) {
@@ -141,7 +146,7 @@ export async function downloadCertificate({ fullName, courseName, format }) {
     }
   }
 
-  const svg = await buildCertificateSvg({ fullName, courseName });
+  const svg = await buildCertificateSvg({ fullName, courseName, certificate });
   let blob;
 
   if (selected.id === "svg") {
@@ -183,8 +188,107 @@ export async function downloadCertificate({ fullName, courseName, format }) {
     }
   }
 
-  const fileName = buildCertificateFileName(fullName, selected.extension);
+  const fileName = buildCertificateFileName(
+    certificate?.fullName || fullName,
+    selected.extension
+  );
   triggerDownload(blob, fileName);
 
   return { fileName, size: blob.size };
+}
+
+function waitForDocumentFonts() {
+  if (typeof document !== "undefined" && document.fonts?.ready) {
+    return document.fonts.ready.catch(() => undefined);
+  }
+  return Promise.resolve();
+}
+
+export async function printCertificate({ fullName, courseName, certificate }) {
+  if (typeof document === "undefined") {
+    throw new Error("Printing is only available in the browser");
+  }
+
+  await waitForDocumentFonts();
+  const svg = await buildCertificateSvg({ fullName, courseName, certificate });
+
+  return new Promise((resolve, reject) => {
+    const iframe = document.createElement("iframe");
+    iframe.setAttribute("aria-hidden", "true");
+    iframe.setAttribute("title", "Certificate print view");
+    iframe.style.position = "fixed";
+    iframe.style.right = "0";
+    iframe.style.bottom = "0";
+    iframe.style.width = "0";
+    iframe.style.height = "0";
+    iframe.style.border = "0";
+    iframe.style.visibility = "hidden";
+    document.body.appendChild(iframe);
+
+    let isCleanedUp = false;
+    let fallbackTimer = null;
+
+    const cleanup = () => {
+      if (isCleanedUp) {
+        return;
+      }
+      isCleanedUp = true;
+      if (fallbackTimer) {
+        window.clearTimeout(fallbackTimer);
+      }
+      iframe.remove();
+    };
+
+    const frameWindow = iframe.contentWindow;
+    const frameDocument = frameWindow?.document;
+    if (!frameWindow || !frameDocument) {
+      cleanup();
+      reject(new Error("Unable to prepare the certificate for printing"));
+      return;
+    }
+
+    let hasPrinted = false;
+    const startPrint = () => {
+      if (hasPrinted || isCleanedUp) {
+        return;
+      }
+      hasPrinted = true;
+
+      try {
+        frameWindow.focus();
+        frameWindow.print();
+      } catch (error) {
+        cleanup();
+        reject(
+          new Error(
+            error instanceof Error && error.message
+              ? error.message
+              : "Unable to print the certificate"
+          )
+        );
+        return;
+      }
+
+      frameWindow.addEventListener("afterprint", cleanup, { once: true });
+      fallbackTimer = window.setTimeout(cleanup, 60000);
+      resolve({ printed: true });
+    };
+
+    frameDocument.open();
+    frameDocument.write(
+      `<!doctype html><html><head><meta charset="utf-8"><title>Jamia Academy Certificate</title><style>@page { size: A4 landscape; margin: 0; } html, body { width: 100%; height: 100%; margin: 0; padding: 0; background: #ffffff; } .certificate-print-sheet { display: flex; align-items: center; justify-content: center; width: 100%; height: 100vh; } .certificate-print-sheet svg { display: block; width: 100%; height: 100%; }</style></head><body><div class="certificate-print-sheet">${svg}</div></body></html>`
+    );
+    frameDocument.close();
+
+    const schedulePrint = () => {
+      window.setTimeout(startPrint, 150);
+    };
+
+    if (frameDocument.readyState === "complete") {
+      schedulePrint();
+    } else {
+      iframe.addEventListener("load", schedulePrint, { once: true });
+      window.setTimeout(startPrint, 500);
+    }
+  });
 }

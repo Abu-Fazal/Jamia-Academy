@@ -1,14 +1,11 @@
 import { z } from "zod";
 import { NAME_PATTERN } from "../certificate.constants.js";
 import { normalizeDisplayText } from "../utils/normalize-student-data.js";
-import { validatePayload } from "./validation.utils.js";
+import { typeErrorMessages, validatePayload } from "./validation.utils.js";
 
 function createStudentNameSchema(label) {
   return z
-    .string({
-      required_error: `${label} is required`,
-      invalid_type_error: `Invalid ${label.toLowerCase()}`,
-    })
+    .string(typeErrorMessages(`${label} is required`, `Invalid ${label.toLowerCase()}`))
     .transform(normalizeDisplayText)
     .refine(
       (value) => value.length >= 2 && value.length <= 60,
