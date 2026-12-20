@@ -234,9 +234,9 @@ describe("admin certificate routes", () => {
       issueService: {
         async issueCertificate() {
           throw new AppError(
-            "Course is not active for certificate issuance",
+            "Course skills are not configured for certificate issuance",
             400,
-            "COURSE_INACTIVE"
+            "COURSE_DATA_INCOMPLETE"
           );
         },
       },
@@ -261,7 +261,7 @@ describe("admin certificate routes", () => {
       })
     );
     assert.equal(issue.status, 400);
-    assert.equal(issue.body.message, "Course is not active for certificate issuance");
+    assert.equal(issue.body.message, "Course skills are not configured for certificate issuance");
 
     const get = await auth(request(app).get(`/api/v1/admin/certificates/${CERTIFICATE_ID}`));
     assert.equal(get.status, 404);

@@ -1,4 +1,5 @@
 export { CertificateCard } from "./CertificateCard";
+export { TokenCertificatePage } from "./TokenCertificatePage";
 export { AnimatedInput } from "./AnimatedInput";
 export { FloatingLabel } from "./FloatingLabel";
 export { VerifyButton } from "./VerifyButton";

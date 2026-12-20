@@ -13,6 +13,7 @@ const CoursesPage = lazy(() => import("../pages/CoursesPage"));
 const GalleryPage = lazy(() => import("../pages/GalleryPage"));
 const ContactPage = lazy(() => import("../pages/ContactPage"));
 const LoginPage = lazy(() => import("../pages/LoginPage"));
+const AdminPage = lazy(() => import("../pages/AdminPage"));
 const CertificatePage = lazy(() => import("../pages/CertificatePage"));
 const CertificateSuccessPage = lazy(() => import("../pages/CertificateSuccessPage"));
 const CertificateNotFoundPage = lazy(() => import("../pages/CertificateNotFoundPage"));
@@ -49,6 +50,7 @@ export default function App() {
                 <Route path="/gallery" element={<GalleryPage />} />
                 <Route path="/contact" element={<ContactPage />} />
                 <Route path="/login" element={<LoginPage />} />
+                <Route path="/admin" element={<AdminPage />} />
                 <Route path="/certificate" element={<CertificatePage />} />
                 <Route path="/certificate/success" element={<CertificateSuccessPage />} />
                 <Route path="/certificate/not-found" element={<CertificateNotFoundPage />} />

@@ -23,7 +23,6 @@ function toCourseResponse(course) {
     code: course.code,
     durationMonths: course.durationMonths,
     skills: Array.isArray(course.skills) ? [...course.skills] : [],
-    isActive: course.isActive !== false,
     createdAt: course.createdAt,
     updatedAt: course.updatedAt,
   };

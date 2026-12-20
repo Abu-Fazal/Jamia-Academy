@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { COURSE_PATTERN, NAME_PATTERN } from "./certificate.constants.js";
 import { normalizeDisplayText } from "./utils/normalize-student-data.js";
+import { typeErrorMessages } from "./validators/validation.utils.js";
 
 function hasDangerousKeys(obj) {
   if (!obj || typeof obj !== "object") {
@@ -12,23 +13,17 @@ function hasDangerousKeys(obj) {
 export const verifyCertificateSchema = z
   .object({
     fullName: z
-      .string({ required_error: "Full name is required", invalid_type_error: "Invalid full name" })
+      .string(typeErrorMessages("Full name is required", "Invalid full name"))
       .transform(normalizeDisplayText)
       .refine((val) => val.length > 0, "Full name is required")
       .refine((val) => NAME_PATTERN.test(val), "Enter a valid full name"),
     fatherName: z
-      .string({
-        required_error: "Father's name is required",
-        invalid_type_error: "Invalid father's name",
-      })
+      .string(typeErrorMessages("Father's name is required", "Invalid father's name"))
       .transform(normalizeDisplayText)
       .refine((val) => val.length > 0, "Father's name is required")
       .refine((val) => NAME_PATTERN.test(val), "Enter a valid father's name"),
     courseName: z
-      .string({
-        required_error: "Course name is required",
-        invalid_type_error: "Invalid course name",
-      })
+      .string(typeErrorMessages("Course name is required", "Invalid course name"))
       .transform(normalizeDisplayText)
       .refine((val) => val.length > 0, "Course name is required")
       .refine((val) => COURSE_PATTERN.test(val), "Enter a valid course name"),

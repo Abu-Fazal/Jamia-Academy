@@ -6,6 +6,7 @@ export const REGISTRATION_NO_PATTERN = /^[A-Z0-9][A-Z0-9/-]{2,39}$/;
 export const GRADE_PATTERN = /^[A-Z0-9+.-]{1,10}$/;
 export const VERIFY_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
 export const CERTIFICATE_PREFIX_PATTERN = /^[A-Z]{2,8}$/;
+export const DEFAULT_CERTIFICATE_GRADE = "S";
 
 export const CERTIFICATE_STATUS = Object.freeze({
   PENDING_INFO: "pending_info",

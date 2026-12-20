@@ -69,6 +69,25 @@ function resolveAuthConfig(envConfig) {
   return { username, passwordRecord, jwtSecret };
 }
 
+export function getAdminAuthConfigStatus(envConfig = env) {
+  const username =
+    typeof envConfig?.adminUsername === "string" ? envConfig.adminUsername.trim() : "";
+  const rawPasswordHash = envConfig?.adminPasswordHash;
+  const passwordRecord = parsePasswordHash(rawPasswordHash);
+  const jwtSecret = typeof envConfig?.adminJwtSecret === "string" ? envConfig.adminJwtSecret : "";
+  const jwtSecretValid = jwtSecret.length >= MIN_ADMIN_JWT_SECRET_LENGTH;
+
+  return {
+    configured: Boolean(username && passwordRecord && jwtSecretValid),
+    usernameConfigured: Boolean(username),
+    passwordHashConfigured:
+      typeof rawPasswordHash === "string" && rawPasswordHash.trim().length > 0,
+    passwordHashValid: Boolean(passwordRecord),
+    jwtSecretConfigured: jwtSecret.length > 0,
+    jwtSecretValid,
+  };
+}
+
 function authNotConfiguredError() {
   return new AppError(
     "Admin authentication is not configured",

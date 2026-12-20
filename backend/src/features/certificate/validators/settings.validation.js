@@ -2,7 +2,7 @@ import { z } from "zod";
 import { CERTIFICATE_PREFIX_PATTERN, REGISTRATION_NO_PATTERN } from "../certificate.constants.js";
 import { normalizeUpperText } from "../utils/normalize-certificate-data.js";
 import { normalizeDisplayText } from "../utils/normalize-student-data.js";
-import { validatePayload } from "./validation.utils.js";
+import { typeErrorMessages, validatePayload } from "./validation.utils.js";
 
 function isValidHttpUrl(value) {
   try {
@@ -18,10 +18,7 @@ function isValidHttpUrl(value) {
 }
 
 const registrationNoSchema = z
-  .string({
-    required_error: "Registration number is required",
-    invalid_type_error: "Invalid registration number",
-  })
+  .string(typeErrorMessages("Registration number is required", "Invalid registration number"))
   .transform(normalizeUpperText)
   .refine(
     (value) => value.length <= 40 && REGISTRATION_NO_PATTERN.test(value),
@@ -29,10 +26,7 @@ const registrationNoSchema = z
   );
 
 const certificatePrefixSchema = z
-  .string({
-    required_error: "Certificate prefix is required",
-    invalid_type_error: "Invalid certificate prefix",
-  })
+  .string(typeErrorMessages("Certificate prefix is required", "Invalid certificate prefix"))
   .transform(normalizeUpperText)
   .refine(
     (value) => CERTIFICATE_PREFIX_PATTERN.test(value),
@@ -40,10 +34,7 @@ const certificatePrefixSchema = z
   );
 
 const verificationBaseUrlSchema = z
-  .string({
-    required_error: "Verification URL is required",
-    invalid_type_error: "Invalid verification URL",
-  })
+  .string(typeErrorMessages("Verification URL is required", "Invalid verification URL"))
   .transform(normalizeDisplayText)
   .refine(
     (value) => value.length > 0 && value.length <= 200,

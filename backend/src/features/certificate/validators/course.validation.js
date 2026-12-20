@@ -9,13 +9,10 @@ import {
   normalizeUpperText,
 } from "../utils/normalize-certificate-data.js";
 import { normalizeDisplayText } from "../utils/normalize-student-data.js";
-import { validatePayload } from "./validation.utils.js";
+import { typeErrorMessages, validatePayload } from "./validation.utils.js";
 
 const courseNameSchema = z
-  .string({
-    required_error: "Course name is required",
-    invalid_type_error: "Invalid course name",
-  })
+  .string(typeErrorMessages("Course name is required", "Invalid course name"))
   .transform(normalizeUpperText)
   .refine(
     (value) => value.length >= 2 && value.length <= 120,
@@ -23,7 +20,7 @@ const courseNameSchema = z
   );
 
 const displayNameSchema = z
-  .string({ invalid_type_error: "Invalid course display name" })
+  .string({ error: "Invalid course display name" })
   .transform(normalizeDisplayText)
   .refine(
     (value) => value.length >= 2 && value.length <= 120,
@@ -31,10 +28,7 @@ const displayNameSchema = z
   );
 
 const codeSchema = z
-  .string({
-    required_error: "Course code is required",
-    invalid_type_error: "Invalid course code",
-  })
+  .string(typeErrorMessages("Course code is required", "Invalid course code"))
   .transform(normalizeUpperText)
   .refine(
     (value) => COURSE_CODE_PATTERN.test(value),
@@ -42,10 +36,7 @@ const codeSchema = z
   );
 
 const durationMonthsSchema = z
-  .number({
-    required_error: "Course duration is required",
-    invalid_type_error: "Course duration must be a number",
-  })
+  .number(typeErrorMessages("Course duration is required", "Course duration must be a number"))
   .int("Course duration must be a whole number of months")
   .min(COURSE_DURATION_LIMITS.MIN_MONTHS, "Course duration must be at least 1 month")
   .max(
@@ -54,7 +45,7 @@ const durationMonthsSchema = z
   );
 
 const skillSchema = z
-  .string({ invalid_type_error: "Each skill must be a string" })
+  .string({ error: "Each skill must be a string" })
   .transform(normalizeDisplayText)
   .refine(
     (value) => value.length >= 1 && value.length <= SKILLS_LIMITS.MAX_LENGTH,
@@ -62,10 +53,10 @@ const skillSchema = z
   );
 
 const skillsSchema = z
-  .array(skillSchema, {
-    required_error: "Course skills are required",
-    invalid_type_error: "Course skills must be an array",
-  })
+  .array(
+    skillSchema,
+    typeErrorMessages("Course skills are required", "Course skills must be an array")
+  )
   .min(SKILLS_LIMITS.MIN, "At least one course skill is required")
   .max(SKILLS_LIMITS.MAX, `Course skills cannot exceed ${SKILLS_LIMITS.MAX} items`)
   .transform(normalizeUniqueStringList);
@@ -77,7 +68,6 @@ export const createCourseSchema = z
     code: codeSchema,
     durationMonths: durationMonthsSchema,
     skills: skillsSchema,
-    isActive: z.boolean({ invalid_type_error: "isActive must be a boolean" }).optional(),
   })
   .strict();
 
@@ -88,7 +78,6 @@ export const updateCourseSchema = z
     code: codeSchema.optional(),
     durationMonths: durationMonthsSchema.optional(),
     skills: skillsSchema.optional(),
-    isActive: z.boolean({ invalid_type_error: "isActive must be a boolean" }).optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, {

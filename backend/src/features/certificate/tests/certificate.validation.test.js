@@ -48,12 +48,12 @@ describe("course validation", () => {
   });
 
   it("supports partial update and rejects empty or unsafe payloads", () => {
-    assert.deepEqual(validateUpdateCourseInput({ durationMonths: 6, isActive: false }), {
+    assert.deepEqual(validateUpdateCourseInput({ durationMonths: 6 }), {
       durationMonths: 6,
-      isActive: false,
     });
 
     assertZodError(() => validateUpdateCourseInput({}));
+    assertZodError(() => validateUpdateCourseInput({ isActive: false }));
     assertZodError(() => validateCreateCourseInput({ name: "Advanced Excel", $set: {} }));
     assertZodError(() => validateUpdateCourseInput({ "name.inner": "Advanced Excel" }));
     assertZodError(() => validateCreateCourseInput([]));
@@ -143,6 +143,17 @@ describe("certificate validation", () => {
     assert.ok(result.issueDate instanceof Date);
     assert.equal(result.courseStartDate.toISOString(), "2026-06-12T00:00:00.000Z");
     assert.equal(result.issueDate.toISOString(), "2026-12-12T00:00:00.000Z");
+  });
+
+  it("defaults grade to S when omitted", () => {
+    const result = validateIssueCertificateInput({
+      studentId: STUDENT_ID,
+      courseId: COURSE_ID,
+      courseStartDate: "2026-06-12",
+      issueDate: "2026-12-12",
+    });
+
+    assert.equal(result.grade, "S");
   });
 
   it("allows issueDate to be omitted for service-side defaulting", () => {

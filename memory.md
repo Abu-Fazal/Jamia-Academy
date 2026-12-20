@@ -51,3 +51,5 @@ Read this file together with `state.md` before starting any task.
 | 2026-12-17 | Certificate not-found message is now `Record Not Found! Please verify your details and try again, or contact Jamia Academy for further assistance.` The old `No Matching Record` eyebrow was replaced with `Verification Unsuccessful`. | Active |
 | 2026-12-12 | CORS stays strict on the verification API (`Origin` required and allowlisted); status and health routes bypass CORS so direct checks return `200` | Active |
 | 2026-12-12 | Public verification route locked to `POST /api/v1/certificates/verify`; all docs and messages aligned to v1 | Active |
+| 2026-12-20 | Bulk certificate import added as CSV dry-run/apply CLI (
+pm run db:import-certificates): strict student/course matching, auto student creation on apply, duration/skills overrides, auto end date and issue date defaults, grade default S, generated registrationNo/certificateNo/verifyToken, and idempotent duplicate skipping. | Active |
