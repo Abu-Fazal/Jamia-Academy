@@ -1,12 +1,17 @@
 // ---------------- COURSE OPTIONS ----------------
-// Values mirror the uppercase course names stored in the production
-// `students` collection (field `COURSE`), so every dropdown choice can match.
+// Values cover the uppercase legacy `students.COURSE` names, active course
+// master names, and issued certificate course snapshot names, so every
+// dropdown choice can match a verifiable certificate.
 const COURSE_NAMES = [
   "ADIPLOMA IN FINANCIAL ACCOUNTING",
   "ADVANCED COMPUTER CONCEPTS",
+  "ADVANCED DIPLOMA IN FINANCIAL ACCOUNTING",
+  "ADVANCED EXCEL & DATA ANALYSIS",
   "BASIC COMPUTER CONCEPTS",
   "C & C++",
+  "CERTIFICATE COURSE IN TALLY PRIME",
   "CERTIFICATE IN AUTOCAD 2D 3D",
+  "CERTIFICATE IN COMPUTER CONCEPTS",
   "CERTIFICATE IN GRAPHICS DESIGN",
   "CERTIFICATE IN MS OFFICE",
   "CERTIFICATE IN MS OFFICE AI",
@@ -14,23 +19,27 @@ const COURSE_NAMES = [
   "CERTIFICATE IN SQL",
   "CERTIFICATE IN WEB DEVELOPMENT",
   "DATA SCIENCE",
+  "DESKTOP PUBLISHING & GRAPHIC DESIGN",
   "DIGITAL MARKETING",
   "DIPLOMA IN COMPUTER APPLICATIONS",
   "DIPLOMA IN DATA ANALYSTICS",
   "DIPLOMA IN FINANCIAL ACCOUNTING",
   "DIPLOMA IN GRAPHIC DESIGN WITH AIS",
   "DIPLOMA IN INTERION DESIGN",
+  "ENGLISH & HINDI TYPING",
   "FULL STACK WEB DEVELOPMENT",
   "JAVA",
   "MAX",
   "ML",
   "MS EXCEL ADVANCED",
   "POWER BI",
+  "PYTHON PROGRAMMING FOUNDATION",
   "REVIT & AUTOCAD",
   "SKETCHUP",
   "TALLY PRIME WITH GST",
   "TYPING",
   "VIDEO EDITING",
+  "WEB DESIGNING WITH HTML & CSS",
   "WORDPRESS",
 ];
 

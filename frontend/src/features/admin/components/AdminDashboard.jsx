@@ -652,6 +652,8 @@ export function AdminDashboard({ token, onLogout, onSessionExpired }) {
       fullName: previewTarget.fullName,
       courseName: previewTarget.courseName,
       certificate: previewTarget,
+      idPrefix: "ja-admin-preview",
+      embedAssets: false,
     })
       .then((svg) => {
         if (isActive) {
@@ -2530,7 +2532,7 @@ export function AdminDashboard({ token, onLogout, onSessionExpired }) {
               ) : previewSvg ? (
                 <div
                   className="w-full overflow-hidden rounded-2xl border border-white/10 bg-white [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
-                  style={{ aspectRatio: "1200 / 848" }}
+                  style={{ aspectRatio: "841.9 / 595.3" }}
                   dangerouslySetInnerHTML={{ __html: previewSvg }}
                 />
               ) : (

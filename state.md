@@ -35,8 +35,15 @@ Current execution state and task handoff log. Every agent and subagent must read
 | P2-7B | Admin panel completion: required fields, full CRUD management, working verify URL | DONE | Required markers/validation on all forms; course/student edit-delete-toggle; settings `verificationBaseUrl` wired to admin verify URLs and public token lookup/QR |
 | P2-7C | Remove course `isActive` field and activation workflow end-to-end | DONE | Removed from model/validator/DTO/issue service/admin UI/tests; live `courses` cleanup unset 7 fields and dropped `idx_course_active_name`; setup check passes |
 | P2-8A | Bulk certificate import architecture with CSV dry-run/apply CLI | DONE | New importer service, CLI, 12 tests; defaults: grade `S`, issueDate `courseEndDate`, auto end date/duration/skills/registrationNo/certificateNo/verifyToken; missing students created only on `--apply` |
+| P2-8B | Form certificate verification canonical lookup fix | DONE | Form verify now searches issued/revoked certificates first via indexed normalized identity, keeps legacy student fallback, and course dropdown includes active certificate course names |
 
 ## Recent Agent Work Reports
+
+### 2026-12-21 - Form Certificate Verification Canonical Lookup Fix (Chunk P2-8B)
+- **Root Cause**: Form verification only searched the legacy `students` collection, while issued certificates live in production `certificate_students` plus `certificates`. Most issued certificates had no matching legacy student record, so correct details returned Not Found.
+- **Backend Fix**: Added `findVerificationCertificatesByIdentity` in `certificate.repository.js` using the indexed `normalizedFullName` plus `normalizedFatherName` lookup first, a space-flexible normalized fallback for missing spaces, active status filtering, and shared context loading. Updated `certificate.service.js` to verify canonical issued/revoked certificates first, prefer issued over revoked, reuse the loaded context, and keep legacy student lookup as fallback.
+- **Frontend Fix**: Expanded `courseOptions.js` with active course master and issued certificate snapshot course names so every verifiable certificate course is selectable, keeping existing spacing/case normalization and exact certificate preview behavior unchanged.
+- **Verification**: Backend `npm test` passes 148 tests (147 passed, 0 failed, 1 live-DB skipped); backend lint clean; frontend production build passes with only pre-existing warnings. Live API returned `200` with certificate DTO for `FAZAL`, `Ayesha Siddiqui`, and `Mohd Rehan` using mixed case and extra spaces. Browser form verification rendered the exact certificate SVG with no red color and zero console errors for both `FAZAL` and `Mohd Rehan`.
 
 ### 2026-12-20 - Bulk Certificate Import Architecture (Chunk P2-8A)
 - **New Backend Files**: Added `backend/src/features/certificate/services/certificate-bulk-import.service.js`, `backend/scripts/import-certificates.js`, and `backend/src/features/certificate/tests/certificate-bulk-import.service.test.js`.

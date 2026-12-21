@@ -254,4 +254,219 @@ describe("certificate production repositories", () => {
       },
     });
   });
+
+  it("loads certificate verification context by student identity, certificates, and settings", async () => {
+    const calls = {};
+
+    const repository = createCertificateRepository({
+      CertificateStudentModel: {
+        find(filter) {
+          calls.studentFilter = filter;
+          return {
+            select(projection) {
+              calls.studentProjection = projection;
+              return {
+                async lean() {
+                  return [{ _id: "student-1" }];
+                },
+              };
+            },
+          };
+        },
+      },
+      CertificateModel: {
+        find(filter) {
+          calls.certificateFilter = filter;
+          return {
+            sort(sortSpec) {
+              calls.certificateSort = sortSpec;
+              return {
+                async lean() {
+                  return [{ _id: "certificate-1", status: "issued" }];
+                },
+              };
+            },
+          };
+        },
+      },
+      InstituteSettingsModel: {
+        findOne(filter) {
+          calls.settingsFilter = filter;
+          return {
+            async lean() {
+              return { key: "institute", registrationNo: "DL08/0036825" };
+            },
+          };
+        },
+      },
+    });
+
+    const result = await repository.findVerificationCertificateContext({
+      identityFullName: "rahulkumar",
+      identityFatherName: "mohammadkumar",
+    });
+
+    assert.equal(calls.studentFilter.fullName instanceof RegExp, true);
+    assert.equal(calls.studentFilter.fullName.test("Rahul Kumar"), true);
+    assert.equal(calls.studentFilter.fatherName instanceof RegExp, true);
+    assert.equal(calls.studentFilter.fatherName.test("Mohammad Kumar"), true);
+    assert.deepEqual(calls.studentProjection, { _id: 1 });
+    assert.deepEqual(calls.certificateFilter, {
+      studentId: ["student-1"],
+    });
+    assert.deepEqual(calls.certificateSort, {
+      issueDate: -1,
+      createdAt: -1,
+    });
+    assert.deepEqual(calls.settingsFilter, { key: "institute" });
+    assert.deepEqual(result, {
+      certificates: [{ _id: "certificate-1", status: "issued" }],
+      settings: { key: "institute", registrationNo: "DL08/0036825" },
+    });
+  });
+
+  it("loads verification certificates by indexed normalized identity first", async () => {
+    const calls = { student: [] };
+
+    const repository = createCertificateRepository({
+      CertificateStudentModel: {
+        find(filter) {
+          calls.student.push(filter);
+          return {
+            select(projection) {
+              calls.studentProjection = projection;
+              return {
+                async lean() {
+                  return [{ _id: "student-1" }];
+                },
+              };
+            },
+          };
+        },
+      },
+      CertificateModel: {
+        find(filter) {
+          calls.certificateFilter = filter;
+          return {
+            sort(sortSpec) {
+              calls.certificateSort = sortSpec;
+              return {
+                async lean() {
+                  return [
+                    { _id: "certificate-draft", status: "draft" },
+                    { _id: "certificate-issued", status: "issued" },
+                  ];
+                },
+              };
+            },
+          };
+        },
+      },
+      InstituteSettingsModel: {
+        findOne() {
+          return {
+            async lean() {
+              return null;
+            },
+          };
+        },
+      },
+    });
+
+    const result = await repository.findVerificationCertificatesByIdentity({
+      normalizedFullName: "rahul kumar",
+      normalizedFatherName: "mohammad kumar",
+      identityFullName: "rahulkumar",
+      identityFatherName: "mohammadkumar",
+    });
+
+    assert.equal(calls.student.length, 1);
+    assert.deepEqual(calls.student[0], {
+      normalizedFullName: "rahul kumar",
+      normalizedFatherName: "mohammad kumar",
+    });
+    assert.deepEqual(calls.studentProjection, { _id: 1 });
+    assert.deepEqual(calls.certificateFilter, { studentId: ["student-1"] });
+    assert.deepEqual(calls.certificateSort, { issueDate: -1, createdAt: -1 });
+    assert.deepEqual(result, {
+      certificates: [{ _id: "certificate-issued", status: "issued" }],
+      settings: null,
+    });
+  });
+
+  it("falls back to space-flexible normalized identity lookup when exact query has no match", async () => {
+    const calls = { student: [] };
+    let certificateQueryCount = 0;
+
+    const repository = createCertificateRepository({
+      CertificateStudentModel: {
+        find(filter) {
+          calls.student.push(filter);
+          const isFirstCall = calls.student.length === 1;
+          return {
+            select() {
+              return {
+                async lean() {
+                  return isFirstCall ? [] : [{ _id: "student-2" }];
+                },
+              };
+            },
+          };
+        },
+      },
+      CertificateModel: {
+        find(filter) {
+          calls.certificateFilter = filter;
+          certificateQueryCount += 1;
+          return {
+            sort() {
+              return {
+                async lean() {
+                  return [
+                    { _id: "certificate-1", status: "issued" },
+                    { _id: "certificate-2", status: "revoked" },
+                  ];
+                },
+              };
+            },
+          };
+        },
+      },
+      InstituteSettingsModel: {
+        findOne() {
+          return {
+            async lean() {
+              return { key: "institute" };
+            },
+          };
+        },
+      },
+    });
+
+    const result = await repository.findVerificationCertificatesByIdentity({
+      normalizedFullName: "rahulkumar",
+      normalizedFatherName: "mohammadkumar",
+      identityFullName: "rahulkumar",
+      identityFatherName: "mohammadkumar",
+    });
+
+    assert.equal(calls.student.length, 2);
+    assert.deepEqual(calls.student[0], {
+      normalizedFullName: "rahulkumar",
+      normalizedFatherName: "mohammadkumar",
+    });
+    assert.equal(calls.student[1].normalizedFullName instanceof RegExp, true);
+    assert.equal(calls.student[1].normalizedFullName.test("rahul kumar"), true);
+    assert.equal(calls.student[1].normalizedFatherName instanceof RegExp, true);
+    assert.equal(calls.student[1].normalizedFatherName.test("mohammad kumar"), true);
+    assert.equal(certificateQueryCount, 1);
+    assert.deepEqual(calls.certificateFilter, { studentId: ["student-2"] });
+    assert.deepEqual(result, {
+      certificates: [
+        { _id: "certificate-1", status: "issued" },
+        { _id: "certificate-2", status: "revoked" },
+      ],
+      settings: { key: "institute" },
+    });
+  });
 });

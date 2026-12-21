@@ -1,5 +1,7 @@
-import { CERTIFICATE_STATUS } from "./certificate.constants.js";
+import { CERTIFICATE_STATUS, INSTITUTE_SETTINGS_KEY } from "./certificate.constants.js";
 import { Certificate } from "./models/certificate.model.js";
+import { CertificateStudent } from "./models/certificate-student.model.js";
+import { InstituteSettings } from "./models/institute-settings.model.js";
 import { Student } from "./models/student.model.js";
 
 function escapeRegex(text) {
@@ -21,10 +23,35 @@ const PUBLIC_PROJECTION = {
   COURSE: 1,
 };
 
+const allowedCertificateStatuses = new Set([
+  CERTIFICATE_STATUS.ISSUED,
+  CERTIFICATE_STATUS.REVOKED,
+]);
+
 export function createCertificateRepository({
   StudentModel = Student,
   CertificateModel = Certificate,
+  CertificateStudentModel = CertificateStudent,
+  InstituteSettingsModel = InstituteSettings,
 } = {}) {
+  async function loadActiveCertificateContext(studentIds) {
+    const [certificates, settings] = await Promise.all([
+      studentIds.length
+        ? CertificateModel.find({ studentId: studentIds })
+            .sort({ issueDate: -1, createdAt: -1 })
+            .lean()
+        : Promise.resolve([]),
+      InstituteSettingsModel.findOne({ key: INSTITUTE_SETTINGS_KEY }).lean(),
+    ]);
+
+    return {
+      certificates: (certificates || []).filter((certificate) =>
+        allowedCertificateStatuses.has(certificate?.status)
+      ),
+      settings: settings || null,
+    };
+  }
+
   return {
     async createCertificate(certificateData) {
       const created = await CertificateModel.create(certificateData);
@@ -73,6 +100,46 @@ export function createCertificateRepository({
         fatherName: doc["FATHER/GUARDIAN"],
         courses: [{ name: String(doc.COURSE ?? "").trim() }],
       }));
+    },
+
+    async findVerificationCertificateContext({ identityFullName, identityFatherName }) {
+      const studentDocs = await CertificateStudentModel.find({
+        fullName: buildSpaceFlexibleRegex(identityFullName),
+        fatherName: buildSpaceFlexibleRegex(identityFatherName),
+      })
+        .select({ _id: 1 })
+        .lean();
+
+      const studentIds = (studentDocs || []).map((doc) => doc._id).filter(Boolean);
+      return loadActiveCertificateContext(studentIds);
+    },
+
+    async findVerificationCertificatesByIdentity({
+      normalizedFullName,
+      normalizedFatherName,
+      identityFullName,
+      identityFatherName,
+    }) {
+      const exactFilter = {
+        normalizedFullName,
+        normalizedFatherName,
+      };
+      let studentDocs = await CertificateStudentModel.find(exactFilter)
+        .select({ _id: 1 })
+        .lean();
+
+      if (!Array.isArray(studentDocs) || studentDocs.length === 0) {
+        const spaceFlexibleFilter = {
+          normalizedFullName: buildSpaceFlexibleRegex(identityFullName),
+          normalizedFatherName: buildSpaceFlexibleRegex(identityFatherName),
+        };
+        studentDocs = await CertificateStudentModel.find(spaceFlexibleFilter)
+          .select({ _id: 1 })
+          .lean();
+      }
+
+      const studentIds = (studentDocs || []).map((doc) => doc._id).filter(Boolean);
+      return loadActiveCertificateContext(studentIds);
     },
   };
 }

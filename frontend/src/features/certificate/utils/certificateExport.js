@@ -51,7 +51,7 @@ const FORMAT_MAP = CERTIFICATE_FORMATS.reduce((map, format) => {
   return map;
 }, {});
 
-const RASTER_SCALE = 2;
+const RASTER_SCALE = 4;
 
 export function buildCertificateFileName(fullName, extension) {
   const cleaned = String(fullName || "Student")
