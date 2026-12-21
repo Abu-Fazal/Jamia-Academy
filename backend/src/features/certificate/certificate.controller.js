@@ -21,13 +21,19 @@ export function createCertificateController({
         return;
       }
 
+      const responseData = {
+        fullName: result.data.fullName,
+        courseName: result.data.courseName,
+      };
+
+      if (result.data.certificate) {
+        responseData.certificate = result.data.certificate;
+      }
+
       res.status(HTTP_STATUS.OK).json({
         success: true,
         message: result.data.message,
-        data: {
-          fullName: result.data.fullName,
-          courseName: result.data.courseName,
-        },
+        data: responseData,
       });
     },
 

@@ -17,18 +17,25 @@ function buildTestApp({
   ],
   connectDb = async () => {},
   rateLimiter,
+  certificateContext,
 } = {}) {
+  const repository = {
+    async findStudentsByIdentity({ identityFullName, identityFatherName }) {
+      return records.filter(
+        (r) =>
+          r.fullName.toLowerCase().replace(/\s+/g, "") === identityFullName &&
+          r.fatherName.toLowerCase().replace(/\s+/g, "") === identityFatherName
+      );
+    },
+  };
+
+  if (certificateContext !== undefined) {
+    repository.findVerificationCertificateContext = async () => certificateContext;
+  }
+
   const service = createCertificateService({
     connectDb,
-    repository: {
-      async findStudentsByIdentity({ identityFullName, identityFatherName }) {
-        return records.filter(
-          (r) =>
-            r.fullName.toLowerCase().replace(/\s+/g, "") === identityFullName &&
-            r.fatherName.toLowerCase().replace(/\s+/g, "") === identityFatherName
-        );
-      },
-    },
+    repository,
   });
   const controller = createCertificateController({ service });
   return createApp({ certificateController: controller, rateLimiter });
@@ -70,6 +77,68 @@ describe("certificate.routes", () => {
     assert.equal("phone" in res.body.data, false);
     assert.equal("fatherName" in res.body.data, false);
     assert.equal("_id" in res.body.data, false);
+  });
+
+  it("includes public certificate template data when a record exists", async () => {
+    const app = buildTestApp({
+      certificateContext: {
+        certificates: [
+          {
+            status: "issued",
+            fullNameSnapshot: "Rahul Kumar",
+            fatherNameSnapshot: "Mohammad Kumar",
+            courseNameSnapshot: "Advanced Excel",
+            certificateNo: "JAEXL/26102301",
+            registrationNo: "DL08/0036825",
+            durationMonthsSnapshot: 6,
+            skillsSnapshot: ["Excel", "Tally Prime"],
+            grade: "S",
+            courseStartDate: new Date("2026-06-12T00:00:00.000Z"),
+            courseEndDate: new Date("2026-12-12T00:00:00.000Z"),
+            issueDate: new Date("2026-12-12T00:00:00.000Z"),
+            verifyToken: "AbCdEfGhIjKlMnOpQrStUvWxYz012345",
+            revocationReason: "Internal note",
+          },
+        ],
+        settings: {
+          key: "institute",
+          registrationNo: "DL08/0036825",
+          verificationBaseUrl: "http://localhost:5173/certificate",
+        },
+      },
+    });
+
+    const res = await request(app)
+      .post("/api/v1/certificates/verify")
+      .set("Origin", "http://localhost:5173")
+      .send({
+        fullName: "Rahul Kumar",
+        fatherName: "Mohammad Kumar",
+        courseName: "Advanced Excel",
+      });
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.success, true);
+    assert.equal(res.body.data.fullName, "Rahul Kumar");
+    assert.equal(res.body.data.courseName, "Advanced Excel");
+    assert.deepEqual(res.body.data.certificate, {
+      certificateNo: "JAEXL/26102301",
+      registrationNo: "DL08/0036825",
+      fullName: "Rahul Kumar",
+      courseName: "Advanced Excel",
+      durationMonths: 6,
+      skills: ["Excel", "Tally Prime"],
+      grade: "S",
+      courseStartDate: "2026-06-12T00:00:00.000Z",
+      courseEndDate: "2026-12-12T00:00:00.000Z",
+      issueDate: "2026-12-12T00:00:00.000Z",
+      status: "issued",
+      revokedAt: null,
+      verificationBaseUrl: "http://localhost:5173/certificate",
+    });
+    assert.equal("fatherName" in res.body.data.certificate, false);
+    assert.equal("verifyToken" in res.body.data.certificate, false);
+    assert.equal("revocationReason" in res.body.data.certificate, false);
   });
 
   it("returns 404 when student or course record does not exist", async () => {

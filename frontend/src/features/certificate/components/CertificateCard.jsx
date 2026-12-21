@@ -110,6 +110,7 @@ export function CertificateCard() {
           const successPayload = {
             fullName: result.data.fullName,
             courseName: result.data.courseName || cleanData.courseName,
+            certificate: result.data.certificate || null,
             message: result.message || "Certificate verified successfully",
           };
           saveSessionState("jamia_cert_success", successPayload);
