@@ -20,9 +20,6 @@ export const BUTTON_TEXT = {
 };
 
 export const STATUS_MESSAGES = {
-  successTitle: "Request submitted",
-  successBody:
-    "Your details have been received. Verification will be available once the certificate database is connected.",
   errorTitle: "Something went wrong",
   errorBody: "We couldn't process that request. Please try again.",
 };

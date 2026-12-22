@@ -35,7 +35,8 @@ export const DEFAULT_VERIFICATION_BASE_URL = "https://www.jamiaacademy.in/certif
 export const CERTIFICATE_MESSAGES = Object.freeze({
   NOT_FOUND:
     "Record Not Found! Please verify your details and try again, or contact Jamia Academy for further assistance.",
-  INVALID_INPUT: "Invalid student verification details.",
+  NOT_ISSUED:
+    "Student record found, but no certificate has been issued for this course yet. Please contact Jamia Academy for assistance.",
   DB_UNAVAILABLE: "Unable to verify certificate right now. Please try again later.",
 });
 

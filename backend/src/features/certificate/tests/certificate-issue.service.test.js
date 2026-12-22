@@ -38,6 +38,7 @@ function createHarness(overrides = {}) {
     sequence: 102300,
     counterKeys: [],
     createdPayloads: [],
+    auditEvents: [],
     connectCalls: 0,
     tokenCalls: 0,
   };
@@ -89,7 +90,15 @@ function createHarness(overrides = {}) {
         };
       },
     },
+    auditService: {
+      async record(event) {
+        state.auditEvents.push(event);
+      },
+    },
     certificateRepository: {
+      async findIssuedByStudentAndCourse() {
+        return null;
+      },
       async createCertificate(data) {
         state.createdPayloads.push(data);
         return { _id: ISSUED_ID, ...data };
@@ -139,6 +148,66 @@ describe("certificate issue service", () => {
     assert.equal(saved.fullNameSnapshot, "Saqib Tauqueer");
     assert.equal(saved.fatherNameSnapshot, "Mohammad Tauqueer");
     assert.notEqual(saved.skillsSnapshot, undefined);
+
+    assert.equal(state.auditEvents.length, 1);
+    assert.equal(state.auditEvents[0].action, "certificate.issued");
+    assert.equal(state.auditEvents[0].entityType, "certificate");
+    assert.equal(state.auditEvents[0].entityId, ISSUED_ID);
+    assert.equal(state.auditEvents[0].after.certificateNo, "JAADFA/26102301");
+    assert.equal("verifyToken" in state.auditEvents[0].after, false);
+  });
+
+  it("rejects issuing a duplicate certificate for the same student and course", async () => {
+    const { service, state } = createHarness({
+      certificateRepository: {
+        async findIssuedByStudentAndCourse() {
+          return { _id: ISSUED_ID, status: "issued" };
+        },
+        async createCertificate() {
+          assert.fail("createCertificate must not run for duplicate issue");
+        },
+      },
+    });
+
+    await assert.rejects(
+      () => service.issueCertificate(validInput()),
+      (error) =>
+        error instanceof AppError &&
+        error.code === "CERTIFICATE_ALREADY_ISSUED" &&
+        error.statusCode === 409
+    );
+
+    assert.equal(state.createdPayloads.length, 0);
+    assert.deepEqual(state.counterKeys, []);
+    assert.equal(state.auditEvents.length, 0);
+  });
+
+  it("maps partial unique index collisions to a duplicate issue conflict without retrying", async () => {
+    let attempts = 0;
+    const { service } = createHarness({
+      certificateRepository: {
+        async findIssuedByStudentAndCourse() {
+          return null;
+        },
+        async createCertificate() {
+          attempts += 1;
+          const error = new Error("E11000 duplicate key error");
+          error.code = 11000;
+          error.keyPattern = { studentId: 1, courseId: 1 };
+          throw error;
+        },
+      },
+    });
+
+    await assert.rejects(
+      () => service.issueCertificate(validInput()),
+      (error) =>
+        error instanceof AppError &&
+        error.code === "CERTIFICATE_ALREADY_ISSUED" &&
+        error.statusCode === 409
+    );
+
+    assert.equal(attempts, 1);
   });
 
   it("defaults issue date to UTC date-only now and uses its year in the certificate number", async () => {

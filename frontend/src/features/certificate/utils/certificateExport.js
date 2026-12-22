@@ -53,6 +53,14 @@ const FORMAT_MAP = CERTIFICATE_FORMATS.reduce((map, format) => {
 
 const RASTER_SCALE = 4;
 
+function assertCertificateExportAllowed(certificate) {
+  if (String(certificate?.status || "").toLowerCase() === "revoked") {
+    throw new Error(
+      "This certificate has been revoked and cannot be downloaded or printed."
+    );
+  }
+}
+
 export function buildCertificateFileName(fullName, extension) {
   const cleaned = String(fullName || "Student")
     .trim()
@@ -136,6 +144,7 @@ export async function downloadCertificate({
   certificate,
   format,
 }) {
+  assertCertificateExportAllowed(certificate);
   const selected = FORMAT_MAP[format] || FORMAT_MAP[DEFAULT_CERTIFICATE_FORMAT];
 
   if (typeof document !== "undefined" && document.fonts?.ready) {
@@ -209,6 +218,7 @@ export async function printCertificate({ fullName, courseName, certificate }) {
     throw new Error("Printing is only available in the browser");
   }
 
+  assertCertificateExportAllowed(certificate);
   await waitForDocumentFonts();
   const svg = await buildCertificateSvg({ fullName, courseName, certificate });
 

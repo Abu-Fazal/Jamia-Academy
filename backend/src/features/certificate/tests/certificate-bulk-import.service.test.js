@@ -56,6 +56,8 @@ function createImportHarness({
     disconnectCalls: 0,
     studentCreates: [],
     certificateCreates: [],
+    deletedStudents: [],
+    deletedCertificates: [],
     numberCalls: [],
     tokenCalls: 0,
   };
@@ -70,6 +72,10 @@ function createImportHarness({
         return createStudentImpl(data, state.studentCreates.length);
       }
       return { _id: `created-student-${state.studentCreates.length}`, ...data };
+    },
+    async deleteById(id) {
+      state.deletedStudents.push(id);
+      return { _id: id };
     },
   };
 
@@ -89,6 +95,10 @@ function createImportHarness({
         return createCertificateImpl(data, state.certificateCreates.length);
       }
       return { _id: `created-certificate-${state.certificateCreates.length}`, ...data };
+    },
+    async deleteById(id) {
+      state.deletedCertificates.push(id);
+      return { _id: id };
     },
   };
 
@@ -410,7 +420,7 @@ describe("certificate bulk import service", () => {
     assert.equal(state.certificateCreates[1].issueDate.toISOString(), "2026-09-10T00:00:00.000Z");
   });
 
-  it("reports certificate failures when a new student cannot be created", async () => {
+  it("rolls back the whole import when a new student cannot be created", async () => {
     const { state, options } = createImportHarness({
       createStudentImpl() {
         throw new Error("student write failed");
@@ -424,10 +434,14 @@ describe("certificate bulk import service", () => {
     });
 
     assert.equal(state.certificateCreates.length, 1);
+    assert.deepEqual(state.deletedCertificates, ["created-certificate-1"]);
+    assert.equal(state.deletedStudents.length, 0);
+    assert.equal(result.rolledBack, true);
+    assert.equal(result.applied, false);
     assert.equal(result.createdStudents.length, 0);
     assert.equal(result.studentCreateFailures.length, 1);
     assert.match(result.studentCreateFailures[0].message, /student write failed/);
-    assert.equal(result.createdCertificates.length, 1);
+    assert.equal(result.createdCertificates.length, 0);
     assert.equal(result.certificateCreateFailures.length, 1);
     assert.equal(result.certificateCreateFailures[0].fullName, "New Student");
   });

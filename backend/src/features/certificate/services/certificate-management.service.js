@@ -4,6 +4,8 @@ import { AppError } from "../../../shared/errors/app-error.js";
 import { CERTIFICATE_STATUS } from "../certificate.constants.js";
 import { createCertificateRepository } from "../certificate.repository.js";
 import { normalizeToUtcDateOnly } from "./certificate-date.service.js";
+import { createAuditLogService } from "./audit-log.service.js";
+import { buildPaginationMeta, normalizeSearchText, parsePagination } from "../utils/pagination.js";
 import { toServiceError } from "./service-error.utils.js";
 
 const MANAGEMENT_ERROR_OPTIONS = Object.freeze({
@@ -52,15 +54,47 @@ function certificateNotFoundError() {
 
 export function createCertificateManagementService({
   repository = createCertificateRepository(),
+  auditService = createAuditLogService(),
   connectDb = connectToDatabase,
   now = () => new Date(),
 } = {}) {
   return {
-    async listCertificates() {
+    async listCertificates(query = {}) {
       try {
         await connectDb();
-        const certificates = await repository.findAll();
-        return (Array.isArray(certificates) ? certificates : []).map(toAdminCertificateResponse);
+        const { page, limit, skip } = parsePagination(query);
+        const search = normalizeSearchText(query?.search);
+        const status = normalizeSearchText(query?.status);
+
+        let items;
+        let total;
+
+        if (typeof repository.findPaginated === "function") {
+          const result = await repository.findPaginated({ skip, limit, search, status });
+          items = result.items;
+          total = result.total;
+        } else {
+          const all = await repository.findAll();
+          const filtered = (Array.isArray(all) ? all : []).filter((certificate) => {
+            if (status && certificate?.status !== status) {
+              return false;
+            }
+            if (!search) {
+              return true;
+            }
+            const needle = search.toLowerCase();
+            return [certificate?.certificateNo, certificate?.fullNameSnapshot, certificate?.courseNameSnapshot].some(
+              (value) => typeof value === "string" && value.toLowerCase().includes(needle)
+            );
+          });
+          total = filtered.length;
+          items = filtered.slice(skip, skip + limit);
+        }
+
+        return {
+          certificates: (Array.isArray(items) ? items : []).map(toAdminCertificateResponse),
+          pagination: buildPaginationMeta({ page, limit, total }),
+        };
       } catch (error) {
         throw toServiceError(error, MANAGEMENT_ERROR_OPTIONS);
       }
@@ -79,7 +113,7 @@ export function createCertificateManagementService({
       }
     },
 
-    async revokeCertificate(certificateId, input = {}) {
+    async revokeCertificate(certificateId, input = {}, context = {}) {
       try {
         await connectDb();
         const existing = await repository.findById(certificateId);
@@ -120,7 +154,24 @@ export function createCertificateManagementService({
           );
         }
 
-        return toAdminCertificateResponse(revoked);
+        const result = toAdminCertificateResponse(revoked);
+        await auditService.record({
+          action: "certificate.revoked",
+          entityType: "certificate",
+          entityId: certificateId,
+          before: {
+            status: existing.status,
+            certificateNo: existing.certificateNo,
+          },
+          after: {
+            status: result.status,
+            revokedAt: result.revokedAt,
+            revocationReason: result.revocationReason,
+          },
+          context,
+        });
+
+        return result;
       } catch (error) {
         throw toServiceError(error, MANAGEMENT_ERROR_OPTIONS);
       }

@@ -2,11 +2,13 @@ import { Router } from "express";
 import { HTTP_STATUS } from "../../shared/constants/http-status.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { createAdminAuthMiddleware } from "../../shared/middleware/auth.middleware.js";
+import { noStoreMiddleware } from "../../shared/middleware/no-store.middleware.js";
 import { createAdminLoginRateLimiter } from "../../shared/middleware/rate-limit.middleware.js";
 import { asyncHandler } from "../../shared/utils/async-handler.js";
 import { createAdminAuthController } from "./admin-auth.controller.js";
 import { createAdminCertificateController } from "./certificate-admin.controller.js";
 import { createCourseController } from "./course.controller.js";
+import { createAuditLogService } from "./services/audit-log.service.js";
 import { createSettingsController } from "./settings.controller.js";
 import { createStudentController } from "./student.controller.js";
 
@@ -30,6 +32,7 @@ export function createAdminRouter({
   studentController = createStudentController(),
   settingsController = createSettingsController(),
   certificateController = createAdminCertificateController(),
+  auditLogService = createAuditLogService(),
 } = {}) {
   const router = Router();
 
@@ -38,7 +41,31 @@ export function createAdminRouter({
     .post(loginRateLimiter, asyncHandler(authController.login.bind(authController)))
     .all(methodNotAllowed(["POST"]));
 
+  router.use(noStoreMiddleware);
   router.use(authMiddleware);
+
+  router
+    .route("/audit-logs")
+    .get(
+      asyncHandler(async (req, res) => {
+        const { logs, pagination } = await auditLogService.list({
+          page: req.query?.page,
+          limit: req.query?.limit,
+          search: req.query?.search,
+          action: req.query?.action,
+          entityType: req.query?.entityType,
+          entityId: req.query?.entityId,
+        });
+
+        res.set("Cache-Control", "no-store");
+        res.status(HTTP_STATUS.OK).json({
+          success: true,
+          message: "Audit logs fetched successfully",
+          data: { logs, pagination },
+        });
+      })
+    )
+    .all(methodNotAllowed(["GET"]));
 
   router
     .route("/courses")

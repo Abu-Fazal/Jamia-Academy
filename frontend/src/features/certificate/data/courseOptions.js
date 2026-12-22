@@ -47,3 +47,50 @@ export const courseOptions = COURSE_NAMES.map((name) => ({
   value: name,
   label: name,
 }));
+
+export function mergeCourseOptions(dynamicCourses = [], fallbackOptions = courseOptions) {
+  const seen = new Set();
+  const merged = [];
+
+  for (const course of Array.isArray(dynamicCourses) ? dynamicCourses : []) {
+    const value =
+      typeof course?.name === "string"
+        ? course.name.trim()
+        : typeof course === "string"
+          ? course.trim()
+          : "";
+    if (!value) {
+      continue;
+    }
+
+    const key = value.toLowerCase();
+    if (seen.has(key)) {
+      continue;
+    }
+
+    const label =
+      typeof course?.displayName === "string" && course.displayName.trim()
+        ? course.displayName.trim()
+        : value;
+    seen.add(key);
+    merged.push({ value, label });
+  }
+
+  for (const option of Array.isArray(fallbackOptions) ? fallbackOptions : []) {
+    const value = typeof option?.value === "string" ? option.value : "";
+    if (!value) {
+      continue;
+    }
+    const key = value.toLowerCase();
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    merged.push({
+      value,
+      label: option.label || value,
+    });
+  }
+
+  return merged;
+}

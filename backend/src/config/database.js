@@ -81,3 +81,16 @@ export function getDatabaseHealth() {
     readyState,
   };
 }
+
+export async function measureDatabaseLatencyMs() {
+  if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) {
+    return null;
+  }
+  const startedAt = Date.now();
+  try {
+    await mongoose.connection.db.admin().command({ ping: 1 });
+    return Date.now() - startedAt;
+  } catch {
+    return null;
+  }
+}

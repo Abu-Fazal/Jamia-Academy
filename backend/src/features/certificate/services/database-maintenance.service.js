@@ -5,6 +5,7 @@ import {
 } from "../../../config/database.js";
 import { env } from "../../../config/env.js";
 import { INSTITUTE_SETTINGS_KEY } from "../certificate.constants.js";
+import { AuditLog } from "../models/audit-log.model.js";
 import { CertificateCounter } from "../models/certificate-counter.model.js";
 import { CertificateStudent } from "../models/certificate-student.model.js";
 import { Certificate } from "../models/certificate.model.js";
@@ -12,6 +13,10 @@ import { Course } from "../models/course.model.js";
 import { InstituteSettings } from "../models/institute-settings.model.js";
 import { Student } from "../models/student.model.js";
 import { getAdminAuthConfigStatus } from "./admin-auth.service.js";
+import {
+  normalizeIdentityKey,
+} from "../utils/normalize-student-data.js";
+import { RateLimitHit } from "../../../shared/models/rate-limit-hit.model.js";
 
 export const CERTIFICATE_INDEX_MODELS = Object.freeze({
   Course,
@@ -19,6 +24,8 @@ export const CERTIFICATE_INDEX_MODELS = Object.freeze({
   Certificate,
   CertificateCounter,
   InstituteSettings,
+  AuditLog,
+  RateLimitHit,
 });
 
 const NAMESPACE_NOT_FOUND_CODE = 26;
@@ -225,6 +232,89 @@ export async function syncCertificateIndexes({
   }
 
   return results;
+}
+
+export async function backfillCertificateStudentIdentityKeys({
+  apply = false,
+  StudentModel = CertificateStudent,
+  connectDb = connectToDatabase,
+  disconnectDb = disconnectFromDatabase,
+} = {}) {
+  await connectDb();
+
+  let result;
+  let primaryError;
+
+  try {
+    // `sanitizeFilter` is enabled globally, so avoid `$exists` selectors that
+    // get wrapped as equality values. In MongoDB a `null` equality match also
+    // matches documents where the field is missing.
+    const missingFilter = {
+      $or: [
+        { identityFullName: null },
+        { identityFatherName: null },
+        { identityFullName: "" },
+        { identityFatherName: "" },
+      ],
+    };
+
+    const students = await StudentModel.find(missingFilter)
+      .select({ _id: 1, fullName: 1, fatherName: 1 })
+      .lean();
+
+    const updates = [];
+    const invalidStudents = [];
+
+    for (const student of Array.isArray(students) ? students : []) {
+      const identityFullName = normalizeIdentityKey(student?.fullName ?? "");
+      const identityFatherName = normalizeIdentityKey(student?.fatherName ?? "");
+
+      if (!identityFullName || !identityFatherName) {
+        invalidStudents.push({
+          id: student?._id !== undefined && student?._id !== null ? String(student._id) : null,
+          reason: "Missing fullName or fatherName",
+        });
+        continue;
+      }
+
+      updates.push({
+        updateOne: {
+          filter: { _id: student._id },
+          update: { $set: { identityFullName, identityFatherName } },
+        },
+      });
+    }
+
+    let updatedCount = 0;
+    if (apply && updates.length > 0) {
+      const bulkResult = await StudentModel.bulkWrite(updates, { ordered: false });
+      updatedCount = Number(bulkResult?.modifiedCount ?? updates.length);
+    }
+
+    result = {
+      applied: Boolean(apply),
+      scanned: Array.isArray(students) ? students.length : 0,
+      pending: updates.length,
+      updatedCount,
+      invalidStudents,
+    };
+  } catch (error) {
+    primaryError = error;
+  }
+
+  try {
+    await disconnectDb();
+  } catch (error) {
+    if (!primaryError) {
+      primaryError = error;
+    }
+  }
+
+  if (primaryError) {
+    throw primaryError;
+  }
+
+  return result;
 }
 
 export async function runSetupCheck({

@@ -1,6 +1,6 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion as Motion } from "motion/react";
 import { GlassContainer } from "./GlassContainer";
 import { FormFields } from "./FormFields";
 import { VerifyButton } from "./VerifyButton";
@@ -9,6 +9,10 @@ import {
   INITIAL_FORM_STATE,
   STATUS_MESSAGES,
 } from "../data/certificate.data";
+import {
+  courseOptions as staticCourseOptions,
+  mergeCourseOptions,
+} from "../data/courseOptions";
 import {
   validateCertificateField,
   validateCertificateForm,
@@ -55,11 +59,47 @@ async function verifyCertificateRequest(formData) {
   };
 }
 
+async function fetchPublicCourses(signal) {
+  const response = await fetch(`${API_BASE_URL}/api/v1/certificates/courses`, {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+    },
+    signal,
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || payload?.success !== true) {
+    return [];
+  }
+  return Array.isArray(payload?.data?.courses) ? payload.data.courses : [];
+}
+
 export function CertificateCard() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState(INITIAL_FORM_STATE);
+  const [courseOptions, setCourseOptions] = useState(staticCourseOptions);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let isActive = true;
+
+    fetchPublicCourses(controller.signal)
+      .then((courses) => {
+        if (isActive && courses.length > 0) {
+          setCourseOptions(mergeCourseOptions(courses, staticCourseOptions));
+        }
+      })
+      .catch(() => {
+        // Keep the static fallback list when the public course endpoint is unavailable.
+      });
+
+    return () => {
+      isActive = false;
+      controller.abort();
+    };
+  }, []);
 
   const handleChange = useCallback((event) => {
     const { name, value } = event.target;
@@ -116,7 +156,19 @@ export function CertificateCard() {
           saveSessionState("jamia_cert_success", successPayload);
           setFormData(INITIAL_FORM_STATE);
           setErrors({});
-          navigate("/certificate/success", { state: successPayload });
+
+          const certificateNo =
+            result.data.certificate?.certificateNo ||
+            result.data.certificateNo ||
+            "";
+          if (certificateNo) {
+            navigate(
+              `/certificate/success?certificateNo=${encodeURIComponent(certificateNo)}`,
+              { state: successPayload }
+            );
+          } else {
+            navigate("/certificate/success", { state: successPayload });
+          }
           return;
         }
 
@@ -152,7 +204,7 @@ export function CertificateCard() {
   return (
     <AnimatePresence mode="wait">
       {isSubmitting ? (
-        <motion.div
+        <Motion.div
           key="certificate-loading"
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -161,9 +213,9 @@ export function CertificateCard() {
           className="flex w-full justify-center"
         >
           <LoadingPage />
-        </motion.div>
+        </Motion.div>
       ) : (
-        <motion.div
+        <Motion.div
           key="certificate-form"
           variants={certCardVariants}
           initial="hidden"
@@ -182,12 +234,13 @@ export function CertificateCard() {
                 onChange={handleChange}
                 onBlur={handleBlur}
                 disabled={isSubmitting}
+                courseOptions={courseOptions}
               />
 
               <VerifyButton isSubmitting={isSubmitting} disabled={false} />
             </form>
           </GlassContainer>
-        </motion.div>
+        </Motion.div>
       )}
     </AnimatePresence>
   );

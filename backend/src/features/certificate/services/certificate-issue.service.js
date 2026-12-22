@@ -18,9 +18,40 @@ import {
 } from "./certificate-date.service.js";
 import { createCertificateNumberService } from "./certificate-number.service.js";
 import { createCertificateTokenService } from "./certificate-token.service.js";
+import { createAuditLogService } from "./audit-log.service.js";
 
 function isDuplicateKeyError(error) {
   return error?.code === 11000 || error?.cause?.code === 11000;
+}
+
+function isIssuedCertificateDuplicateError(error) {
+  return [error, error?.cause].some((item) => {
+    if (!item || item.code !== 11000) {
+      return false;
+    }
+
+    const pattern = item.keyPattern;
+    if (
+      pattern &&
+      Object.prototype.hasOwnProperty.call(pattern, "studentId") &&
+      Object.prototype.hasOwnProperty.call(pattern, "courseId")
+    ) {
+      return true;
+    }
+
+    return (
+      typeof item.message === "string" &&
+      item.message.includes("uniq_issued_certificate_student_course")
+    );
+  });
+}
+
+function certificateAlreadyIssuedError() {
+  return new AppError(
+    "An issued certificate already exists for this student and course. Revoke it before issuing a new one.",
+    HTTP_STATUS.CONFLICT,
+    "CERTIFICATE_ALREADY_ISSUED"
+  );
 }
 
 function toIssuedCertificateResult(certificate) {
@@ -53,6 +84,7 @@ export function createCertificateIssueService({
   settingsRepository = createInstituteSettingsRepository(),
   numberService = createCertificateNumberService(),
   tokenService = createCertificateTokenService(),
+  auditService = createAuditLogService(),
   connectDb = connectToDatabase,
   now = () => new Date(),
   maxIssueAttempts = 3,
@@ -62,7 +94,7 @@ export function createCertificateIssueService({
   }
 
   return {
-    async issueCertificate(input) {
+    async issueCertificate(input, context = {}) {
       try {
         await connectDb();
 
@@ -78,6 +110,17 @@ export function createCertificateIssueService({
         const course = await courseRepository.findById(input.courseId);
         if (!course) {
           throw new AppError("Course record not found", HTTP_STATUS.NOT_FOUND, "COURSE_NOT_FOUND");
+        }
+
+        const studentId = student._id ?? input.studentId;
+        const courseId = course._id ?? input.courseId;
+
+        if (typeof certificateRepository.findIssuedByStudentAndCourse === "function") {
+          const existingIssued =
+            await certificateRepository.findIssuedByStudentAndCourse(studentId, courseId);
+          if (existingIssued) {
+            throw certificateAlreadyIssuedError();
+          }
         }
 
         if (!Number.isInteger(course.durationMonths) || course.durationMonths < 1) {
@@ -139,8 +182,8 @@ export function createCertificateIssueService({
         });
 
         const baseCertificateData = {
-          studentId: student._id ?? input.studentId,
-          courseId: course._id ?? input.courseId,
+          studentId,
+          courseId,
           registrationNo: settings.registrationNo,
           fullNameSnapshot: student.fullName,
           fatherNameSnapshot: student.fatherName,
@@ -154,23 +197,60 @@ export function createCertificateIssueService({
           status: CERTIFICATE_STATUS.ISSUED,
         };
 
+        let lastAllocation = null;
+
         for (let attempt = 1; attempt <= maxIssueAttempts; attempt += 1) {
-          const certificateNo = await numberService.generateNextCertificateNumber({
-            certificatePrefix: settings.certificatePrefix,
-            courseCode: course.code,
-            issueDate,
-          });
+          const allocation =
+            typeof numberService.allocateCertificateNumber === "function"
+              ? await numberService.allocateCertificateNumber({
+                  certificatePrefix: settings.certificatePrefix,
+                  courseCode: course.code,
+                  issueDate,
+                })
+              : {
+                  certificateNo: await numberService.generateNextCertificateNumber({
+                    certificatePrefix: settings.certificatePrefix,
+                    courseCode: course.code,
+                    issueDate,
+                  }),
+                };
+          lastAllocation = allocation;
           const verifyToken = tokenService.generateToken();
+          let created = false;
 
           try {
-            const created = await certificateRepository.createCertificate({
+            const createdCertificate = await certificateRepository.createCertificate({
               ...baseCertificateData,
-              certificateNo,
+              certificateNo: allocation.certificateNo,
               verifyToken,
             });
+            created = true;
 
-            return toIssuedCertificateResult(created);
+            const result = toIssuedCertificateResult(createdCertificate);
+            const auditAfter = { ...result };
+            delete auditAfter.verifyToken;
+            await auditService.record({
+              action: "certificate.issued",
+              entityType: "certificate",
+              entityId: result.id,
+              before: null,
+              after: auditAfter,
+              context,
+            });
+
+            return result;
           } catch (error) {
+            if (!created) {
+              if (typeof numberService.releaseNumber === "function") {
+                await numberService.releaseNumber(allocation);
+              }
+              lastAllocation = null;
+            }
+
+            if (isIssuedCertificateDuplicateError(error)) {
+              throw certificateAlreadyIssuedError();
+            }
+
             if (isDuplicateKeyError(error)) {
               if (attempt < maxIssueAttempts) {
                 continue;
@@ -185,6 +265,10 @@ export function createCertificateIssueService({
 
             throw error;
           }
+        }
+
+        if (lastAllocation && typeof numberService.releaseNumber === "function") {
+          await numberService.releaseNumber(lastAllocation);
         }
 
         throw new AppError(

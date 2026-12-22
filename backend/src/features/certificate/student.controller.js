@@ -1,4 +1,5 @@
 import { HTTP_STATUS } from "../../shared/constants/http-status.js";
+import { buildAuditContext } from "./services/audit-log.service.js";
 import { createStudentService } from "./services/student.service.js";
 import {
   validateCreateStudentInput,
@@ -7,12 +8,12 @@ import {
 
 export function createStudentController({ service = createStudentService() } = {}) {
   return {
-    async listStudents(_req, res) {
-      const students = await service.listStudents();
+    async listStudents(req, res) {
+      const { students, pagination } = await service.listStudents(req.query);
       res.status(HTTP_STATUS.OK).json({
         success: true,
         message: "Students fetched successfully",
-        data: { students },
+        data: { students, pagination },
       });
     },
 
@@ -27,7 +28,7 @@ export function createStudentController({ service = createStudentService() } = {
 
     async createStudent(req, res) {
       const input = validateCreateStudentInput(req.body);
-      const student = await service.createStudent(input);
+      const student = await service.createStudent(input, buildAuditContext(req));
       res.status(HTTP_STATUS.CREATED).json({
         success: true,
         message: "Student created successfully",
@@ -37,7 +38,11 @@ export function createStudentController({ service = createStudentService() } = {
 
     async updateStudent(req, res) {
       const input = validateUpdateStudentInput(req.body);
-      const student = await service.updateStudent(req.params.id, input);
+      const student = await service.updateStudent(
+        req.params.id,
+        input,
+        buildAuditContext(req)
+      );
       res.status(HTTP_STATUS.OK).json({
         success: true,
         message: "Student updated successfully",
@@ -46,7 +51,7 @@ export function createStudentController({ service = createStudentService() } = {
     },
 
     async deleteStudent(req, res) {
-      const deleted = await service.deleteStudent(req.params.id);
+      const deleted = await service.deleteStudent(req.params.id, buildAuditContext(req));
       res.status(HTTP_STATUS.OK).json({
         success: true,
         message: "Student deleted successfully",

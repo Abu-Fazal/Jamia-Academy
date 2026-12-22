@@ -386,6 +386,8 @@ export function normalizeCertificateData({ fullName, courseName, certificate } =
     ),
     grade: normalizeWhitespace(source.grade),
     issueDate: source.issueDate || "",
+    status: normalizeWhitespace(source.status).toLowerCase(),
+    revokedAt: source.revokedAt || "",
     verificationUrl:
       normalizeWhitespace(
         source.verifyUrl ||
@@ -1040,6 +1042,35 @@ function fitSingleLine(text, { maxWidth, maxSize, minSize, fontWeight, fontFamil
   return size;
 }
 
+function buildRevokedOverlayMarkup(data) {
+  if (data.status !== "revoked") {
+    return "";
+  }
+
+  const revokedParts = parseDateParts(data.revokedAt);
+  const revokedDateLabel = revokedParts
+    ? ` on ${revokedParts.day}${revokedParts.suffix} ${revokedParts.month} ${revokedParts.year}`
+    : "";
+
+  return `<g role="img" aria-label="Revoked certificate watermark">
+<rect x="0" y="0" width="${CERTIFICATE_WIDTH}" height="${CERTIFICATE_HEIGHT}" fill="#B00020" opacity="0.07"/>
+<g transform="rotate(-24 420.95 297.65)" aria-hidden="true">
+<text x="420.95" y="308" text-anchor="middle" font-family="${svgFontFamily(
+    FONT_BODY
+  )}" font-size="96" font-weight="700" letter-spacing="10" fill="#B00020" opacity="0.24">REVOKED</text>
+</g>
+<rect x="60" y="2" width="721.9" height="24" rx="4" fill="#B00020" opacity="0.96"/>
+<text x="420.95" y="18.5" text-anchor="middle" font-family="${svgFontFamily(
+    FONT_BODY
+  )}" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#FFFFFF">REVOKED CERTIFICATE - NOT VALID FOR VERIFICATION</text>
+<text x="420.95" y="564" text-anchor="middle" font-family="${svgFontFamily(
+    FONT_BODY
+  )}" font-size="10" font-weight="700" fill="#B00020">This certificate was revoked${escapeXml(
+    revokedDateLabel
+  )}. It is not valid for verification.</text>
+</g>`;
+}
+
 function buildContentMarkup(data, assets, prefix) {
   const studentName = data.studentName;
   const courseName = formatCourseName(data.courseName);
@@ -1322,6 +1353,7 @@ export async function buildCertificateSvg({
 ${buildWatermarkMarkup(prefix)}
 ${buildOrnamentsMarkup(prefix)}
 ${buildContentMarkup(data, assets, prefix)}
+${buildRevokedOverlayMarkup(data)}
 </g>
 </svg>`;
 }

@@ -26,7 +26,6 @@ function toPublicCertificateData(certificate, student, verificationBaseUrl) {
     certificateNo: certificate.certificateNo,
     registrationNo: certificate.registrationNo,
     fullName: certificate.fullNameSnapshot || student?.fullName,
-    fatherName: certificate.fatherNameSnapshot || student?.fatherName,
     courseName: certificate.courseNameSnapshot,
     durationMonths: certificate.durationMonthsSnapshot,
     skills: Array.isArray(certificate.skillsSnapshot) ? [...certificate.skillsSnapshot] : [],
@@ -46,33 +45,46 @@ export function createCertificateTokenLookupService({
   settingsRepository = createInstituteSettingsRepository(),
   connectDb = connectToDatabase,
 } = {}) {
+  async function buildPublicCertificate(certificate) {
+    if (!certificate) {
+      throw notFoundError();
+    }
+
+    let student = null;
+    if (!certificate.fullNameSnapshot) {
+      student = await studentRepository.findById(certificate.studentId);
+      if (!student) {
+        throw new AppError(
+          "Student record for this certificate is unavailable",
+          HTTP_STATUS.NOT_FOUND,
+          "CERTIFICATE_STUDENT_NOT_FOUND"
+        );
+      }
+    }
+
+    const settings = await settingsRepository.findByKey(INSTITUTE_SETTINGS_KEY);
+    const verificationBaseUrl =
+      normalizeDisplayText(settings?.verificationBaseUrl) || DEFAULT_VERIFICATION_BASE_URL;
+
+    return toPublicCertificateData(certificate, student, verificationBaseUrl);
+  }
+
   return {
     async lookupByToken(verifyToken) {
       try {
         await connectDb();
-
         const certificate = await certificateRepository.findByVerifyToken(verifyToken);
-        if (!certificate) {
-          throw notFoundError();
-        }
+        return await buildPublicCertificate(certificate);
+      } catch (error) {
+        throw toServiceError(error, LOOKUP_ERROR_OPTIONS);
+      }
+    },
 
-        let student = null;
-        if (!certificate.fullNameSnapshot || !certificate.fatherNameSnapshot) {
-          student = await studentRepository.findById(certificate.studentId);
-          if (!student) {
-            throw new AppError(
-              "Student record for this certificate is unavailable",
-              HTTP_STATUS.NOT_FOUND,
-              "CERTIFICATE_STUDENT_NOT_FOUND"
-            );
-          }
-        }
-
-        const settings = await settingsRepository.findByKey(INSTITUTE_SETTINGS_KEY);
-        const verificationBaseUrl =
-          normalizeDisplayText(settings?.verificationBaseUrl) || DEFAULT_VERIFICATION_BASE_URL;
-
-        return toPublicCertificateData(certificate, student, verificationBaseUrl);
+    async lookupByCertificateNo(certificateNo) {
+      try {
+        await connectDb();
+        const certificate = await certificateRepository.findByCertificateNo(certificateNo);
+        return await buildPublicCertificate(certificate);
       } catch (error) {
         throw toServiceError(error, LOOKUP_ERROR_OPTIONS);
       }

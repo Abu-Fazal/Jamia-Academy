@@ -12,6 +12,35 @@ import {
 } from "../setup/test-database.js";
 
 describe("certificate verification integration", () => {
+  async function findVerificationCertificatesByIdentity({
+    identityFullName,
+    identityFatherName,
+  }) {
+    const matchesDemoStudent =
+      identityFullName === "zaidahmad" && identityFatherName === "imranahmad";
+    return {
+      certificates: matchesDemoStudent
+        ? [
+            {
+              status: "issued",
+              fullNameSnapshot: "Zaid Ahmad",
+              fatherNameSnapshot: "Imran Ahmad",
+              courseNameSnapshot: "Data Analytics",
+              certificateNo: "JADATA/26000001",
+              registrationNo: "DL08/0036825",
+              durationMonthsSnapshot: 3,
+              skillsSnapshot: ["Data Analytics"],
+              grade: "S",
+              courseStartDate: new Date("2026-07-01T00:00:00.000Z"),
+              courseEndDate: new Date("2026-10-01T00:00:00.000Z"),
+              issueDate: new Date("2026-10-01T00:00:00.000Z"),
+            },
+          ]
+        : [],
+      settings: null,
+    };
+  }
+
   it("runs full Express middleware pipeline with security headers", async () => {
     const service = createCertificateService({
       connectDb: async () => {},
@@ -25,6 +54,7 @@ describe("certificate verification integration", () => {
             },
           ];
         },
+        findVerificationCertificatesByIdentity,
       },
     });
     const app = createApp({
@@ -42,9 +72,11 @@ describe("certificate verification integration", () => {
 
     assert.equal(res.status, 200);
     assert.equal(res.headers["x-powered-by"], undefined);
+    assert.equal(res.headers["cache-control"], "no-store");
     assert.ok(res.headers["x-content-type-options"]);
     assert.equal(res.body.success, true);
     assert.equal(res.body.data.fullName, "Zaid Ahmad");
+    assert.equal(res.body.data.certificate.certificateNo, "JADATA/26000001");
   });
 
   it("serves direct status and health checks without an Origin header", async () => {
@@ -56,7 +88,9 @@ describe("certificate verification integration", () => {
 
     const health = await request(app).get("/api/health");
     assert.equal(health.status, 200);
-    assert.equal(health.body.status, "ok");
+    assert.equal(health.body.status, health.body.database.connected ? "ok" : "degraded");
+    assert.equal(typeof health.body.uptimeSeconds, "number");
+    assert.equal("latencyMs" in health.body.database, true);
   });
 
   it("allows an allowlisted browser origin on the verification API", async () => {
@@ -72,6 +106,7 @@ describe("certificate verification integration", () => {
             },
           ];
         },
+        findVerificationCertificatesByIdentity,
       },
     });
     const app = createApp({

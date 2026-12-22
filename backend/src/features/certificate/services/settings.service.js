@@ -3,6 +3,7 @@ import { HTTP_STATUS } from "../../../shared/constants/http-status.js";
 import { AppError } from "../../../shared/errors/app-error.js";
 import { DEFAULT_VERIFICATION_BASE_URL, INSTITUTE_SETTINGS_KEY } from "../certificate.constants.js";
 import { createInstituteSettingsRepository } from "../repositories/institute-settings.repository.js";
+import { createAuditLogService } from "./audit-log.service.js";
 import { toServiceError } from "./service-error.utils.js";
 
 const SETTINGS_ERROR_OPTIONS = Object.freeze({
@@ -36,6 +37,7 @@ function settingsNotFoundError() {
 
 export function createSettingsService({
   repository = createInstituteSettingsRepository(),
+  auditService = createAuditLogService(),
   connectDb = connectToDatabase,
 } = {}) {
   return {
@@ -52,7 +54,7 @@ export function createSettingsService({
       }
     },
 
-    async updateSettings(input) {
+    async updateSettings(input, context = {}) {
       try {
         await connectDb();
         const existing = await repository.findByKey(INSTITUTE_SETTINGS_KEY);
@@ -79,10 +81,19 @@ export function createSettingsService({
           verificationBaseUrl,
         });
 
-        return toSettingsResponse({
+        const result = toSettingsResponse({
           ...saved,
           key: saved?.key ?? INSTITUTE_SETTINGS_KEY,
         });
+        await auditService.record({
+          action: "settings.updated",
+          entityType: "settings",
+          entityId: INSTITUTE_SETTINGS_KEY,
+          before: existing ? toSettingsResponse(existing) : null,
+          after: result,
+          context,
+        });
+        return result;
       } catch (error) {
         throw toServiceError(error, SETTINGS_ERROR_OPTIONS);
       }
