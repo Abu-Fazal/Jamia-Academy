@@ -1,10 +1,13 @@
-import { getDatabaseHealth } from "../config/database.js";
+import { getDatabaseHealth, measureDatabaseLatencyMs } from "../config/database.js";
 import { createAdminCorsMiddleware, createCorsMiddleware } from "../config/cors.js";
 import { createAdminRouter } from "../features/certificate/admin.routes.js";
 import { createCertificateRouter } from "../features/certificate/certificate.routes.js";
 import { HTTP_STATUS } from "../shared/constants/http-status.js";
+import { noStoreMiddleware } from "../shared/middleware/no-store.middleware.js";
 
 export function registerModules(app, options = {}) {
+  app.use("/api", noStoreMiddleware);
+
   app.get("/", (_req, res) => {
     res.status(HTTP_STATUS.OK).json({
       success: true,
@@ -12,11 +15,14 @@ export function registerModules(app, options = {}) {
     });
   });
 
-  app.get("/api/health", (_req, res) => {
+  app.get("/api/health", async (_req, res) => {
+    const database = getDatabaseHealth();
+    const databaseLatencyMs = await measureDatabaseLatencyMs();
     res.status(HTTP_STATUS.OK).json({
       success: true,
-      status: "ok",
-      database: getDatabaseHealth(),
+      status: database.connected ? "ok" : "degraded",
+      database: { ...database, latencyMs: databaseLatencyMs },
+      uptimeSeconds: Math.round(process.uptime()),
     });
   });
 
@@ -24,6 +30,7 @@ export function registerModules(app, options = {}) {
     res.status(HTTP_STATUS.OK).json({
       success: true,
       message: "Jamia Academy Admin API is running",
+      uptimeSeconds: Math.round(process.uptime()),
     });
   });
 

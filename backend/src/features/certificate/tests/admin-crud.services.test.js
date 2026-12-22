@@ -31,12 +31,29 @@ const COURSE_DOC = {
   updatedAt: new Date("2026-01-02T00:00:00.000Z"),
 };
 
-function createCourseHarness({ repository = {}, connectDb = async () => {} } = {}) {
-  const calls = { connect: 0 };
+function createCourseHarness({
+  repository = {},
+  certificateRepository = {},
+  auditService = {},
+  connectDb = async () => {},
+} = {}) {
+  const calls = { connect: 0, auditEvents: [] };
   const service = createCourseService({
     connectDb: async () => {
       calls.connect += 1;
       await connectDb();
+    },
+    certificateRepository: {
+      async countByCourseId() {
+        return 0;
+      },
+      ...certificateRepository,
+    },
+    auditService: {
+      async record(event) {
+        calls.auditEvents.push(event);
+      },
+      ...auditService,
     },
     repository: {
       async findAll() {
@@ -64,20 +81,30 @@ describe("course service", () => {
   it("lists, reads, creates, updates, and deletes courses with safe DTOs", async () => {
     const { service, calls } = createCourseHarness();
 
-    const courses = await service.listCourses();
+    const result = await service.listCourses();
     assert.equal(calls.connect, 1);
-    assert.deepEqual(courses, [
-      {
-        id: COURSE_ID,
-        name: "ADVANCED EXCEL",
-        displayName: "Advanced Excel",
-        code: "AEX",
-        durationMonths: 3,
-        skills: ["Pivot Tables", "Data Cleaning"],
-        createdAt: COURSE_DOC.createdAt,
-        updatedAt: COURSE_DOC.updatedAt,
+    assert.deepEqual(result, {
+      courses: [
+        {
+          id: COURSE_ID,
+          name: "ADVANCED EXCEL",
+          displayName: "Advanced Excel",
+          code: "AEX",
+          durationMonths: 3,
+          skills: ["Pivot Tables", "Data Cleaning"],
+          createdAt: COURSE_DOC.createdAt,
+          updatedAt: COURSE_DOC.updatedAt,
+        },
+      ],
+      pagination: {
+        page: 1,
+        limit: 20,
+        total: 1,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPreviousPage: false,
       },
-    ]);
+    });
 
     assert.equal((await service.getCourse(COURSE_ID)).id, COURSE_ID);
 
@@ -99,6 +126,34 @@ describe("course service", () => {
     assert.equal(updated.durationMonths, 6);
 
     assert.deepEqual(await service.deleteCourse(COURSE_ID), { id: COURSE_ID });
+    assert.deepEqual(
+      calls.auditEvents.map((event) => event.action),
+      ["course.created", "course.updated", "course.deleted"]
+    );
+  });
+
+  it("blocks deleting a course that still has issued or revoked certificates", async () => {
+    let deleteCalled = false;
+    const { service, calls } = createCourseHarness({
+      certificateRepository: {
+        async countByCourseId() {
+          return 2;
+        },
+      },
+      repository: {
+        async deleteById() {
+          deleteCalled = true;
+          return COURSE_DOC;
+        },
+      },
+    });
+
+    await assertAppError(() => service.deleteCourse(COURSE_ID), {
+      code: "COURSE_HAS_CERTIFICATES",
+      statusCode: 409,
+    });
+    assert.equal(deleteCalled, false);
+    assert.equal(calls.auditEvents.length, 0);
   });
 
   it("maps duplicate-key conflicts, validation errors, and missing records", async () => {
@@ -185,10 +240,24 @@ describe("course service", () => {
 });
 
 describe("student service", () => {
-  function createStudentHarness({ repository = {} } = {}) {
-    const state = { creates: [], updates: [] };
+  function createStudentHarness({
+    repository = {},
+    certificateRepository = {},
+  } = {}) {
+    const state = { creates: [], updates: [], auditEvents: [] };
     const service = createStudentService({
       connectDb: async () => {},
+      certificateRepository: {
+        async countByStudentId() {
+          return 0;
+        },
+        ...certificateRepository,
+      },
+      auditService: {
+        async record(event) {
+          state.auditEvents.push(event);
+        },
+      },
       repository: {
         async findAll() {
           return [{ _id: STUDENT_ID, fullName: "Saqib Tauqueer", fatherName: "Mohammad Tauqueer" }];
@@ -245,9 +314,17 @@ describe("student service", () => {
 
   it("lists students and returns 404 errors for missing records", async () => {
     const { service } = createStudentHarness();
-    const students = await service.listStudents();
-    assert.equal(students.length, 1);
-    assert.equal(students[0].normalizedFullName, undefined);
+    const result = await service.listStudents();
+    assert.deepEqual(result.pagination, {
+      page: 1,
+      limit: 20,
+      total: 1,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPreviousPage: false,
+    });
+    assert.equal(result.students.length, 1);
+    assert.equal(result.students[0].normalizedFullName, undefined);
     assert.deepEqual(await service.deleteStudent(STUDENT_ID), { id: STUDENT_ID });
 
     const { service: missingService } = createStudentHarness({
@@ -273,13 +350,53 @@ describe("student service", () => {
       statusCode: 404,
     });
   });
+
+  it("blocks deleting a student that still has certificates and audits deletions", async () => {
+    let deleteCalled = false;
+    const { service, state } = createStudentHarness({
+      certificateRepository: {
+        async countByStudentId() {
+          return 1;
+        },
+      },
+      repository: {
+        async deleteById() {
+          deleteCalled = true;
+          return { _id: STUDENT_ID };
+        },
+      },
+    });
+
+    await assertAppError(() => service.deleteStudent(STUDENT_ID), {
+      code: "STUDENT_HAS_CERTIFICATES",
+      statusCode: 409,
+    });
+    assert.equal(deleteCalled, false);
+    assert.equal(state.auditEvents.length, 0);
+
+    const { service: deletableService, state: deletableState } = createStudentHarness();
+    await deletableService.createStudent({
+      fullName: "Saqib Tauqueer",
+      fatherName: "Mohammad Tauqueer",
+    });
+    await deletableService.deleteStudent(STUDENT_ID);
+    assert.deepEqual(
+      deletableState.auditEvents.map((event) => event.action),
+      ["student.created", "student.deleted"]
+    );
+  });
 });
 
 describe("settings service", () => {
   function createSettingsHarness({ existing = null, repository = {} } = {}) {
-    const state = { upserts: [] };
+    const state = { upserts: [], auditEvents: [] };
     const service = createSettingsService({
       connectDb: async () => {},
+      auditService: {
+        async record(event) {
+          state.auditEvents.push(event);
+        },
+      },
       repository: {
         async findByKey() {
           return existing;

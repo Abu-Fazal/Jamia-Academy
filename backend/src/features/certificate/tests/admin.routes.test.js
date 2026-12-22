@@ -41,16 +41,26 @@ function buildAdminApp(overrides = {}) {
 
   const courseService = {
     async listCourses() {
-      return [
-        {
-          id: "b".repeat(24),
-          name: "ADVANCED EXCEL",
-          displayName: "Advanced Excel",
-          code: "AEX",
-          durationMonths: 3,
-          skills: ["Pivot Tables"],
+      return {
+        courses: [
+          {
+            id: "b".repeat(24),
+            name: "ADVANCED EXCEL",
+            displayName: "Advanced Excel",
+            code: "AEX",
+            durationMonths: 3,
+            skills: ["Pivot Tables"],
+          },
+        ],
+        pagination: {
+          page: 1,
+          limit: 20,
+          total: 1,
+          totalPages: 1,
+          hasNextPage: false,
+          hasPreviousPage: false,
         },
-      ];
+      };
     },
     async getCourse(id) {
       return {
@@ -78,7 +88,19 @@ function buildAdminApp(overrides = {}) {
 
   const studentService = {
     async listStudents() {
-      return [{ id: "a".repeat(24), fullName: "Saqib Tauqueer", fatherName: "Mohammad Tauqueer" }];
+      return {
+        students: [
+          { id: "a".repeat(24), fullName: "Saqib Tauqueer", fatherName: "Mohammad Tauqueer" },
+        ],
+        pagination: {
+          page: 1,
+          limit: 20,
+          total: 1,
+          totalPages: 1,
+          hasNextPage: false,
+          hasPreviousPage: false,
+        },
+      };
     },
     async getStudent(id) {
       return { id, fullName: "Saqib Tauqueer", fatherName: "Mohammad Tauqueer" };

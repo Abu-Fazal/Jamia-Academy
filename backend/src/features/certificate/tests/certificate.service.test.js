@@ -1,9 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { AppError } from "../../../shared/errors/app-error.js";
+import { CERTIFICATE_MESSAGES } from "../certificate.constants.js";
 import { createCertificateService } from "../certificate.service.js";
 
-const SAMPLE_STUDENTS = [
+const ISSUE_DATE = new Date("2026-12-12T00:00:00.000Z");
+const REVOKED_AT = new Date("2026-12-15T00:00:00.000Z");
+
+const SETTINGS = Object.freeze({
+  key: "institute",
+  registrationNo: "DL08/0036825",
+  verificationBaseUrl: "http://localhost:5173/certificate",
+});
+
+const LEGACY_RECORDS = [
   {
     fullName: "Rahul Kumar",
     fatherName: "Mohammad Kumar",
@@ -28,325 +38,62 @@ const SAMPLE_STUDENTS = [
   },
 ];
 
-function makeService(records = SAMPLE_STUDENTS, connectImpl = async () => {}) {
+function buildCertificate(overrides = {}) {
+  return {
+    status: "issued",
+    fullNameSnapshot: "Rahul Kumar",
+    fatherNameSnapshot: "Mohammad Kumar",
+    courseNameSnapshot: "Advanced Excel",
+    certificateNo: "JAADFA/26102301",
+    registrationNo: "DL08/0036825",
+    durationMonthsSnapshot: 6,
+    skillsSnapshot: ["Tally Prime", "GST"],
+    grade: "S",
+    courseStartDate: new Date("2026-06-12T00:00:00.000Z"),
+    courseEndDate: ISSUE_DATE,
+    issueDate: ISSUE_DATE,
+    verifyToken: "AbCdEfGhIjKlMnOpQrStUvWxYz012345",
+    revocationReason: "Internal note",
+    ...overrides,
+  };
+}
+
+function makeService({
+  certificates = [],
+  settings = SETTINGS,
+  contextError = null,
+  legacyRecords = [],
+  legacyError = null,
+  connectImpl = async () => {},
+  onLegacyLookup = null,
+  repositoryOverrides = {},
+} = {}) {
   return createCertificateService({
     connectDb: connectImpl,
     repository: {
-      async findStudentsByIdentity({ identityFullName, identityFatherName }) {
-        return records.filter(
-          (item) =>
-            item.fullName.toLowerCase().replace(/\s+/g, "") === identityFullName &&
-            item.fatherName.toLowerCase().replace(/\s+/g, "") === identityFatherName
-        );
+      async findVerificationCertificatesByIdentity() {
+        if (contextError) {
+          throw contextError;
+        }
+        return { certificates, settings };
       },
+      async findStudentsByIdentity() {
+        if (onLegacyLookup) {
+          onLegacyLookup();
+        }
+        if (legacyError) {
+          throw legacyError;
+        }
+        return legacyRecords;
+      },
+      ...repositoryOverrides,
     },
   });
 }
 
 describe("certificate.service", () => {
-  it("verifies a student with exact details and normalizes spacing/case", async () => {
-    const service = makeService();
-    const res = await service.verifyCertificate({
-      fullName: "  rahul   kumar ",
-      fatherName: "MOHAMMAD KUMAR",
-      courseName: " advanced   excel ",
-    });
-
-    assert.equal(res.verified, true);
-    assert.deepEqual(res.data, {
-      fullName: "Rahul Kumar",
-      courseName: "Advanced Excel",
-      message:
-        "Congratulations, Rahul Kumar! You have successfully completed the Advanced Excel course at Jamia Academy.",
-    });
-  });
-
-  it("verifies when casing differs and spaces are missing or extra", async () => {
-    const service = makeService();
-
-    const noSpace = await service.verifyCertificate({
-      fullName: "RAHULKUMAR",
-      fatherName: "mohammadkumar",
-      courseName: "advancedexcel",
-    });
-    assert.equal(noSpace.verified, true);
-    assert.equal(noSpace.data.fullName, "Rahul Kumar");
-    assert.equal(noSpace.data.courseName, "Advanced Excel");
-
-    const extraSpace = await service.verifyCertificate({
-      fullName: "  rAhUl    KuMaR  ",
-      fatherName: "  MoHaMmAd   KuMaR ",
-      courseName: "  AdVaNcEd   ExCeL  ",
-    });
-    assert.equal(extraSpace.verified, true);
-    assert.equal(extraSpace.data.courseName, "Advanced Excel");
-  });
-
-  it("verifies multiple courses for the same student", async () => {
-    const service = makeService();
-    const res = await service.verifyCertificate({
-      fullName: "Rahul Kumar",
-      fatherName: "Mohammad Kumar",
-      courseName: "Tally Prime",
-    });
-
-    assert.equal(res.verified, true);
-    assert.equal(res.data.courseName, "Tally Prime");
-  });
-
-  it("disambiguates duplicate student names using course", async () => {
-    const service = makeService();
-    const res = await service.verifyCertificate({
-      fullName: "Rahul Kumar",
-      fatherName: "Mohammad Kumar",
-      courseName: "Web Development",
-    });
-
-    assert.equal(res.verified, true);
-    assert.equal(res.data.courseName, "Web Development");
-  });
-
-  it("does not use fuzzy matching for misspelled names", async () => {
-    const service = makeService();
-    const res = await service.verifyCertificate({
-      fullName: "Rahul Kmar",
-      fatherName: "Mohammad Kumar",
-      courseName: "Advanced Excel",
-    });
-
-    assert.equal(res.verified, false);
-  });
-
-  it("returns not found for incorrect father name or incorrect course", async () => {
-    const service = makeService();
-
-    const wrongFather = await service.verifyCertificate({
-      fullName: "Rahul Kumar",
-      fatherName: "Wrong Father",
-      courseName: "Advanced Excel",
-    });
-    assert.equal(wrongFather.verified, false);
-
-    const wrongCourse = await service.verifyCertificate({
-      fullName: "Rahul Kumar",
-      fatherName: "Mohammad Kumar",
-      courseName: "Nonexistent Course",
-    });
-    assert.equal(wrongCourse.verified, false);
-  });
-
-  it("throws 503 AppError when database connection fails", async () => {
-    const service = makeService(SAMPLE_STUDENTS, async () => {
-      throw new Error("MongoNetworkError: connection refused");
-    });
-
-    await assert.rejects(
-      () =>
-        service.verifyCertificate({
-          fullName: "Rahul Kumar",
-          fatherName: "Mohammad Kumar",
-          courseName: "Advanced Excel",
-        }),
-      (err) => err instanceof AppError && err.statusCode === 503 && err.code === "DB_UNAVAILABLE"
-    );
-  });
-
-  it("attaches matched issued certificate snapshot data without leaking private fields", async () => {
-    const issueDate = new Date("2026-12-12T00:00:00.000Z");
-    const service = createCertificateService({
-      connectDb: async () => {},
-      repository: {
-        async findStudentsByIdentity() {
-          return [SAMPLE_STUDENTS[0]];
-        },
-        async findVerificationCertificateContext() {
-          return {
-            certificates: [
-              {
-                status: "revoked",
-                fullNameSnapshot: "Rahul Kumar",
-                fatherNameSnapshot: "Mohammad Kumar",
-                courseNameSnapshot: "Advanced Excel",
-                certificateNo: "JAOLD/26100001",
-                registrationNo: "DL08/0036825",
-                durationMonthsSnapshot: 3,
-                skillsSnapshot: ["Legacy Skill"],
-                grade: "A",
-                issueDate: new Date("2026-10-15T00:00:00.000Z"),
-                revokedAt: new Date("2026-10-20T00:00:00.000Z"),
-                revocationReason: "Internal note",
-              },
-              {
-                status: "issued",
-                fullNameSnapshot: "Rahul Kumar",
-                fatherNameSnapshot: "Mohammad Kumar",
-                courseNameSnapshot: "Advanced Excel",
-                certificateNo: "JAADFA/26102301",
-                registrationNo: "DL08/0036825",
-                durationMonthsSnapshot: 6,
-                skillsSnapshot: ["Tally Prime", "GST"],
-                grade: "S",
-                courseStartDate: new Date("2026-06-12T00:00:00.000Z"),
-                courseEndDate: issueDate,
-                issueDate,
-                verifyToken: "AbCdEfGhIjKlMnOpQrStUvWxYz012345",
-              },
-            ],
-            settings: {
-              key: "institute",
-              registrationNo: "DL08/0036825",
-              verificationBaseUrl: "http://localhost:5173/certificate",
-            },
-          };
-        },
-      },
-    });
-
-    const res = await service.verifyCertificate({
-      fullName: "Rahul Kumar",
-      fatherName: "Mohammad Kumar",
-      courseName: "Advanced Excel",
-    });
-
-    assert.equal(res.verified, true);
-    assert.deepEqual(res.data.certificate, {
-      certificateNo: "JAADFA/26102301",
-      registrationNo: "DL08/0036825",
-      fullName: "Rahul Kumar",
-      courseName: "Advanced Excel",
-      durationMonths: 6,
-      skills: ["Tally Prime", "GST"],
-      grade: "S",
-      courseStartDate: new Date("2026-06-12T00:00:00.000Z"),
-      courseEndDate: issueDate,
-      issueDate,
-      status: "issued",
-      revokedAt: null,
-      verificationBaseUrl: "http://localhost:5173/certificate",
-    });
-    assert.equal("fatherName" in res.data.certificate, false);
-    assert.equal("verifyToken" in res.data.certificate, false);
-    assert.equal("revocationReason" in res.data.certificate, false);
-  });
-
-  it("falls back to configured defaults when no certificate record exists", async () => {
-    const service = createCertificateService({
-      connectDb: async () => {},
-      repository: {
-        async findStudentsByIdentity() {
-          return [SAMPLE_STUDENTS[0]];
-        },
-        async findVerificationCertificateContext() {
-          return {
-            certificates: [],
-            settings: {
-              key: "institute",
-              registrationNo: "DL08/0036825",
-              verificationBaseUrl: "http://localhost:5173/certificate",
-            },
-          };
-        },
-      },
-    });
-
-    const res = await service.verifyCertificate({
-      fullName: "Rahul Kumar",
-      fatherName: "Mohammad Kumar",
-      courseName: "Advanced Excel",
-    });
-
-    assert.equal(res.verified, true);
-    assert.deepEqual(res.data.certificate, {
-      certificateNo: "",
-      registrationNo: "DL08/0036825",
-      fullName: "Rahul Kumar",
-      courseName: "Advanced Excel",
-      durationMonths: null,
-      skills: [],
-      grade: "",
-      courseStartDate: null,
-      courseEndDate: null,
-      issueDate: null,
-      status: "verified",
-      revokedAt: null,
-      verificationBaseUrl: "http://localhost:5173/certificate",
-    });
-
-    const missingSettingsService = createCertificateService({
-      connectDb: async () => {},
-      repository: {
-        async findStudentsByIdentity() {
-          return [SAMPLE_STUDENTS[0]];
-        },
-        async findVerificationCertificateContext() {
-          return { certificates: [], settings: null };
-        },
-      },
-    });
-    const fallback = await missingSettingsService.verifyCertificate({
-      fullName: "Rahul Kumar",
-      fatherName: "Mohammad Kumar",
-      courseName: "Advanced Excel",
-    });
-    assert.equal(
-      fallback.data.certificate.verificationBaseUrl,
-      "https://www.jamiaacademy.in/certificate"
-    );
-    assert.equal(fallback.data.certificate.registrationNo, "");
-  });
-
-  it("verifies an issued certificate directly from canonical certificate data without a legacy student record", async () => {
-    const issueDate = new Date("2026-12-12T00:00:00.000Z");
-    let legacyLookupCalled = false;
-
-    const service = createCertificateService({
-      connectDb: async () => {},
-      repository: {
-        async findVerificationCertificatesByIdentity() {
-          return {
-            certificates: [
-              {
-                status: "revoked",
-                fullNameSnapshot: "Rahul Kumar",
-                fatherNameSnapshot: "Mohammad Kumar",
-                courseNameSnapshot: "Advanced Excel",
-                certificateNo: "JAOLD/26100001",
-                registrationNo: "DL08/0036825",
-                durationMonthsSnapshot: 3,
-                skillsSnapshot: ["Legacy Skill"],
-                grade: "A",
-                issueDate: new Date("2026-10-15T00:00:00.000Z"),
-                revokedAt: new Date("2026-10-20T00:00:00.000Z"),
-              },
-              {
-                status: "issued",
-                fullNameSnapshot: "Rahul Kumar",
-                fatherNameSnapshot: "Mohammad Kumar",
-                courseNameSnapshot: "Advanced Excel",
-                certificateNo: "JAADFA/26102301",
-                registrationNo: "DL08/0036825",
-                durationMonthsSnapshot: 6,
-                skillsSnapshot: ["Tally Prime", "GST"],
-                grade: "S",
-                courseStartDate: new Date("2026-06-12T00:00:00.000Z"),
-                courseEndDate: issueDate,
-                issueDate,
-                verifyToken: "AbCdEfGhIjKlMnOpQrStUvWxYz012345",
-              },
-            ],
-            settings: {
-              key: "institute",
-              registrationNo: "DL08/0036825",
-              verificationBaseUrl: "http://localhost:5173/certificate",
-            },
-          };
-        },
-        async findStudentsByIdentity() {
-          legacyLookupCalled = true;
-          return [];
-        },
-      },
-    });
+  it("verifies an issued canonical certificate with normalized case and spacing", async () => {
+    const service = makeService({ certificates: [buildCertificate()] });
 
     const res = await service.verifyCertificate({
       fullName: "  rAhUl    KuMaR  ",
@@ -354,7 +101,6 @@ describe("certificate.service", () => {
       courseName: "  advanced   excel ",
     });
 
-    assert.equal(legacyLookupCalled, false);
     assert.equal(res.verified, true);
     assert.equal(res.data.fullName, "Rahul Kumar");
     assert.equal(res.data.courseName, "Advanced Excel");
@@ -371,42 +117,91 @@ describe("certificate.service", () => {
       skills: ["Tally Prime", "GST"],
       grade: "S",
       courseStartDate: new Date("2026-06-12T00:00:00.000Z"),
-      courseEndDate: issueDate,
-      issueDate,
+      courseEndDate: ISSUE_DATE,
+      issueDate: ISSUE_DATE,
       status: "issued",
       revokedAt: null,
       verificationBaseUrl: "http://localhost:5173/certificate",
     });
     assert.equal("fatherName" in res.data.certificate, false);
     assert.equal("verifyToken" in res.data.certificate, false);
+    assert.equal("revocationReason" in res.data.certificate, false);
   });
 
-  it("returns a revoked canonical certificate when it is the only match", async () => {
-    const revokedAt = new Date("2026-12-15T00:00:00.000Z");
-    const service = createCertificateService({
-      connectDb: async () => {},
-      repository: {
-        async findVerificationCertificatesByIdentity() {
-          return {
-            certificates: [
-              {
-                status: "revoked",
-                fullNameSnapshot: "Ayesha Siddiqui",
-                fatherNameSnapshot: "Mohammad Siddiqui",
-                courseNameSnapshot: "Diploma in Computer Applications",
-                certificateNo: "JADCA/26000002",
-                registrationNo: "DL08/0036825",
-                grade: "S",
-                revokedAt,
-              },
-            ],
-            settings: null,
-          };
-        },
-        async findStudentsByIdentity() {
-          return [];
-        },
-      },
+  it("verifies when spaces are missing from name, father name, and course inputs", async () => {
+    const service = makeService({ certificates: [buildCertificate()] });
+
+    const res = await service.verifyCertificate({
+      fullName: "RAHULKUMAR",
+      fatherName: "mohammadkumar",
+      courseName: "advancedexcel",
+    });
+
+    assert.equal(res.verified, true);
+    assert.equal(res.data.courseName, "Advanced Excel");
+    assert.equal(res.data.certificate.certificateNo, "JAADFA/26102301");
+  });
+
+  it("disambiguates multiple issued certificates for the same student by course", async () => {
+    const service = makeService({
+      certificates: [
+        buildCertificate(),
+        buildCertificate({
+          courseNameSnapshot: "Tally Prime",
+          certificateNo: "JATALLY/26102302",
+        }),
+      ],
+    });
+
+    const res = await service.verifyCertificate({
+      fullName: "Rahul Kumar",
+      fatherName: "Mohammad Kumar",
+      courseName: "Tally Prime",
+    });
+
+    assert.equal(res.verified, true);
+    assert.equal(res.data.courseName, "Tally Prime");
+    assert.equal(res.data.certificate.certificateNo, "JATALLY/26102302");
+  });
+
+  it("prefers an issued certificate over a revoked certificate for the same course", async () => {
+    const service = makeService({
+      certificates: [
+        buildCertificate({
+          status: "revoked",
+          revokedAt: REVOKED_AT,
+          certificateNo: "JAOLD/26100001",
+        }),
+        buildCertificate(),
+      ],
+    });
+
+    const res = await service.verifyCertificate({
+      fullName: "Rahul Kumar",
+      fatherName: "Mohammad Kumar",
+      courseName: "Advanced Excel",
+    });
+
+    assert.equal(res.verified, true);
+    assert.equal(res.data.certificate.certificateNo, "JAADFA/26102301");
+    assert.equal(res.data.certificate.status, "issued");
+    assert.equal(res.data.certificate.revokedAt, null);
+  });
+
+  it("returns a revoked certificate with status and revokedAt when it is the only match", async () => {
+    const service = makeService({
+      certificates: [
+        buildCertificate({
+          status: "revoked",
+          revokedAt: REVOKED_AT,
+          certificateNo: "JADCA/26000002",
+          fullNameSnapshot: "Ayesha Siddiqui",
+          fatherNameSnapshot: "Mohammad Siddiqui",
+          courseNameSnapshot: "Diploma in Computer Applications",
+          grade: "A",
+        }),
+      ],
+      settings: null,
     });
 
     const res = await service.verifyCertificate({
@@ -418,8 +213,8 @@ describe("certificate.service", () => {
     assert.equal(res.verified, true);
     assert.equal(res.data.certificate.certificateNo, "JADCA/26000002");
     assert.equal(res.data.certificate.status, "revoked");
-    assert.equal(res.data.certificate.revokedAt, revokedAt);
-    assert.equal(res.data.certificate.grade, "S");
+    assert.equal(res.data.certificate.revokedAt, REVOKED_AT);
+    assert.equal(res.data.certificate.grade, "A");
     assert.equal(res.data.certificate.registrationNo, "DL08/0036825");
     assert.equal(
       res.data.certificate.verificationBaseUrl,
@@ -427,30 +222,165 @@ describe("certificate.service", () => {
     );
   });
 
-  it("falls back to legacy student verification when canonical certificates have no matching course", async () => {
-    const service = createCertificateService({
-      connectDb: async () => {},
-      repository: {
-        async findVerificationCertificatesByIdentity() {
-          return {
-            certificates: [
-              {
-                status: "issued",
-                fullNameSnapshot: "Rahul Kumar",
-                fatherNameSnapshot: "Mohammad Kumar",
-                courseNameSnapshot: "Web Development",
-                certificateNo: "JAWEB/26000001",
-              },
-            ],
-            settings: {
-              key: "institute",
-              registrationNo: "DL08/0036825",
-            },
-          };
-        },
-        async findStudentsByIdentity() {
-          return [SAMPLE_STUDENTS[0]];
-        },
+  it("returns not issued for a legacy student record without an issued certificate", async () => {
+    const service = makeService({ legacyRecords: LEGACY_RECORDS });
+
+    const res = await service.verifyCertificate({
+      fullName: "  rahul   kumar ",
+      fatherName: "MOHAMMAD KUMAR",
+      courseName: " advanced   excel ",
+    });
+
+    assert.equal(res.verified, false);
+    assert.equal(res.code, "CERTIFICATE_NOT_ISSUED");
+    assert.equal(res.message, CERTIFICATE_MESSAGES.NOT_ISSUED);
+    assert.equal("data" in res, false);
+  });
+
+  it("returns not issued when canonical certificates exist only for another course", async () => {
+    const service = makeService({
+      certificates: [
+        buildCertificate({
+          courseNameSnapshot: "Web Development",
+          certificateNo: "JAWEB/26000001",
+        }),
+      ],
+      legacyRecords: LEGACY_RECORDS,
+    });
+
+    const res = await service.verifyCertificate({
+      fullName: "Rahul Kumar",
+      fatherName: "Mohammad Kumar",
+      courseName: "Advanced Excel",
+    });
+
+    assert.equal(res.verified, false);
+    assert.equal(res.code, "CERTIFICATE_NOT_ISSUED");
+    assert.equal(res.message, CERTIFICATE_MESSAGES.NOT_ISSUED);
+    assert.equal("data" in res, false);
+  });
+
+  it("does not use fuzzy matching for misspelled names", async () => {
+    const service = makeService({ legacyRecords: LEGACY_RECORDS });
+
+    const res = await service.verifyCertificate({
+      fullName: "Rahul Kmar",
+      fatherName: "Mohammad Kumar",
+      courseName: "Advanced Excel",
+    });
+
+    assert.equal(res.verified, false);
+    assert.equal(res.code, "CERTIFICATE_NOT_FOUND");
+    assert.equal(res.message, CERTIFICATE_MESSAGES.NOT_FOUND);
+  });
+
+  it("returns not found for incorrect father name or incorrect course", async () => {
+    const service = makeService({ legacyRecords: LEGACY_RECORDS });
+
+    const wrongFather = await service.verifyCertificate({
+      fullName: "Rahul Kumar",
+      fatherName: "Wrong Father",
+      courseName: "Advanced Excel",
+    });
+    assert.equal(wrongFather.verified, false);
+    assert.equal(wrongFather.code, "CERTIFICATE_NOT_FOUND");
+
+    const wrongCourse = await service.verifyCertificate({
+      fullName: "Rahul Kumar",
+      fatherName: "Mohammad Kumar",
+      courseName: "Nonexistent Course",
+    });
+    assert.equal(wrongCourse.verified, false);
+    assert.equal(wrongCourse.code, "CERTIFICATE_NOT_FOUND");
+  });
+
+  it("throws 503 AppError when database connection fails", async () => {
+    const service = makeService({
+      connectImpl: async () => {
+        throw new Error("MongoNetworkError: connection refused");
+      },
+    });
+
+    await assert.rejects(
+      () =>
+        service.verifyCertificate({
+          fullName: "Rahul Kumar",
+          fatherName: "Mohammad Kumar",
+          courseName: "Advanced Excel",
+        }),
+      (err) => err instanceof AppError && err.statusCode === 503 && err.code === "DB_UNAVAILABLE"
+    );
+  });
+
+  it("maps canonical lookup failures to a safe 503 instead of silently falling back", async () => {
+    let legacyLookupCalled = false;
+    const service = makeService({
+      contextError: new Error("MongoNetworkError: canonical lookup failed"),
+      onLegacyLookup: () => {
+        legacyLookupCalled = true;
+      },
+      legacyRecords: LEGACY_RECORDS,
+    });
+
+    await assert.rejects(
+      () =>
+        service.verifyCertificate({
+          fullName: "Rahul Kumar",
+          fatherName: "Mohammad Kumar",
+          courseName: "Advanced Excel",
+        }),
+      (err) =>
+        err instanceof AppError &&
+        err.statusCode === 503 &&
+        err.code === "DB_UNAVAILABLE" &&
+        err.message === CERTIFICATE_MESSAGES.DB_UNAVAILABLE
+    );
+    assert.equal(legacyLookupCalled, false);
+  });
+
+  it("maps legacy lookup failures to a safe 503 error", async () => {
+    const service = makeService({
+      legacyError: new Error("MongoNetworkError: legacy lookup failed"),
+    });
+
+    await assert.rejects(
+      () =>
+        service.verifyCertificate({
+          fullName: "Rahul Kumar",
+          fatherName: "Mohammad Kumar",
+          courseName: "Advanced Excel",
+        }),
+      (err) => err instanceof AppError && err.statusCode === 503 && err.code === "DB_UNAVAILABLE"
+    );
+  });
+
+  it("falls back to configured defaults when certificate settings are missing", async () => {
+    const service = makeService({
+      certificates: [buildCertificate({ registrationNo: "" })],
+      settings: null,
+    });
+
+    const res = await service.verifyCertificate({
+      fullName: "Rahul Kumar",
+      fatherName: "Mohammad Kumar",
+      courseName: "Advanced Excel",
+    });
+
+    assert.equal(res.verified, true);
+    assert.equal(res.data.certificate.registrationNo, "");
+    assert.equal(
+      res.data.certificate.verificationBaseUrl,
+      "https://www.jamiaacademy.in/certificate"
+    );
+  });
+
+  it("uses configured registration number and verification URL when certificate lacks them", async () => {
+    const service = makeService({
+      certificates: [buildCertificate({ registrationNo: "" })],
+      settings: {
+        key: "institute",
+        registrationNo: "DL08/0036825",
+        verificationBaseUrl: "http://localhost:5173/certificate",
       },
     });
 
@@ -461,9 +391,30 @@ describe("certificate.service", () => {
     });
 
     assert.equal(res.verified, true);
-    assert.equal(res.data.courseName, "Advanced Excel");
-    assert.equal(res.data.certificate.certificateNo, "");
     assert.equal(res.data.certificate.registrationNo, "DL08/0036825");
-    assert.equal(res.data.certificate.status, "verified");
+    assert.equal(
+      res.data.certificate.verificationBaseUrl,
+      "http://localhost:5173/certificate"
+    );
+  });
+
+  it("ignores non-object canonical contexts and falls through to legacy checks", async () => {
+    const service = makeService({
+      legacyRecords: LEGACY_RECORDS,
+      repositoryOverrides: {
+        async findVerificationCertificatesByIdentity() {
+          return null;
+        },
+      },
+    });
+
+    const res = await service.verifyCertificate({
+      fullName: "Rahul Kumar",
+      fatherName: "Mohammad Kumar",
+      courseName: "Advanced Excel",
+    });
+
+    assert.equal(res.verified, false);
+    assert.equal(res.code, "CERTIFICATE_NOT_ISSUED");
   });
 });

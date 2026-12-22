@@ -24,8 +24,19 @@ export function createCertificateNumberService({
     throw new TypeError("maxSequence must be a positive whole number");
   }
 
+  async function releaseAllocation(counterKey, sequence, options = {}) {
+    if (typeof counterRepository.releaseSequence !== "function") {
+      return;
+    }
+    try {
+      await counterRepository.releaseSequence(counterKey, sequence, options);
+    } catch {
+      // Best-effort release; the original allocation error is more important.
+    }
+  }
+
   return {
-    async generateNextCertificateNumber({ certificatePrefix, courseCode, issueDate }) {
+    async allocateCertificateNumber({ certificatePrefix, courseCode, issueDate }, options = {}) {
       const normalizedPrefix = normalizeUpperText(certificatePrefix);
       if (!CERTIFICATE_PREFIX_PATTERN.test(normalizedPrefix)) {
         throw invalidNumberingConfig();
@@ -38,7 +49,7 @@ export function createCertificateNumberService({
         throw invalidNumberingConfig();
       }
 
-      const sequence = await counterRepository.nextSequence(counterKey);
+      const sequence = await counterRepository.nextSequence(counterKey, options);
       if (!Number.isInteger(sequence) || sequence < 1) {
         throw new AppError(
           "Certificate counter returned an invalid sequence",
@@ -48,6 +59,7 @@ export function createCertificateNumberService({
       }
 
       if (sequence > maxSequence) {
+        await releaseAllocation(counterKey, sequence, options);
         throw new AppError(
           "Certificate number sequence is exhausted for this course and year",
           HTTP_STATUS.SERVICE_UNAVAILABLE,
@@ -56,15 +68,26 @@ export function createCertificateNumberService({
       }
 
       try {
-        return formatCertificateNumber({
+        const certificateNo = formatCertificateNumber({
           certificatePrefix: normalizedPrefix,
           courseCode,
           issueDate,
           sequence,
         });
+        return { certificateNo, counterKey, sequence };
       } catch {
+        await releaseAllocation(counterKey, sequence, options);
         throw invalidNumberingConfig();
       }
+    },
+
+    async generateNextCertificateNumber(input, options = {}) {
+      const allocation = await this.allocateCertificateNumber(input, options);
+      return allocation.certificateNo;
+    },
+
+    async releaseNumber({ counterKey, sequence }, options = {}) {
+      await releaseAllocation(counterKey, sequence, options);
     },
   };
 }

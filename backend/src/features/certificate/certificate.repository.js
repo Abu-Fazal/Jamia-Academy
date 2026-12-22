@@ -23,10 +23,31 @@ const PUBLIC_PROJECTION = {
   COURSE: 1,
 };
 
+import { escapeSearchRegex, normalizeSearchText } from "./utils/pagination.js";
+
 const allowedCertificateStatuses = new Set([
   CERTIFICATE_STATUS.ISSUED,
   CERTIFICATE_STATUS.REVOKED,
 ]);
+
+function buildCertificateSearchFilter({ search = "", status = "" } = {}) {
+  const filter = {};
+  if (typeof status === "string" && allowedCertificateStatuses.has(status.trim())) {
+    filter.status = status.trim();
+  }
+  const text = normalizeSearchText(search);
+  if (text) {
+    const pattern = new RegExp(escapeSearchRegex(text), "i");
+    filter.$or = [
+      { certificateNo: pattern },
+      { registrationNo: pattern },
+      { fullNameSnapshot: pattern },
+      { fatherNameSnapshot: pattern },
+      { courseNameSnapshot: pattern },
+    ];
+  }
+  return filter;
+}
 
 export function createCertificateRepository({
   StudentModel = Student,
@@ -53,21 +74,69 @@ export function createCertificateRepository({
   }
 
   return {
-    async createCertificate(certificateData) {
-      const created = await CertificateModel.create(certificateData);
-      return typeof created?.toObject === "function" ? created.toObject() : created;
+    async createCertificate(certificateData, options = {}) {
+      const created = await CertificateModel.create(
+        options?.session ? [certificateData, { session: options.session }] : certificateData
+      );
+      const document = Array.isArray(created) ? created[0] : created;
+      return typeof document?.toObject === "function" ? document.toObject() : document;
     },
 
-    async findById(certificateId) {
-      return CertificateModel.findById(certificateId).lean();
+    async findById(certificateId, options = {}) {
+      const query = CertificateModel.findById(certificateId);
+      if (options?.session) {
+        query.session(options.session);
+      }
+      return query.lean();
     },
 
     async findAll() {
       return CertificateModel.find({}).sort({ issueDate: -1, createdAt: -1 }).lean();
     },
 
+    async findPaginated({ skip = 0, limit = 20, search = "", status = "" } = {}) {
+      const filter = buildCertificateSearchFilter({ search, status });
+      const [items, total] = await Promise.all([
+        CertificateModel.find(filter)
+          .sort({ issueDate: -1, createdAt: -1 })
+          .skip(skip)
+          .limit(limit)
+          .lean(),
+        CertificateModel.countDocuments(filter),
+      ]);
+      return { items: Array.isArray(items) ? items : [], total: Number(total) || 0 };
+    },
+
     async findByVerifyToken(verifyToken) {
       return CertificateModel.findOne({ verifyToken }).lean();
+    },
+
+    async findByCertificateNo(certificateNo) {
+      return CertificateModel.findOne({ certificateNo }).lean();
+    },
+
+    async deleteById(certificateId, options = {}) {
+      const query = CertificateModel.findByIdAndDelete(certificateId);
+      if (options?.session) {
+        query.session(options.session);
+      }
+      return query.lean();
+    },
+
+    async countByStudentId(studentId) {
+      return CertificateModel.countDocuments({ studentId });
+    },
+
+    async countByCourseId(courseId) {
+      return CertificateModel.countDocuments({ courseId });
+    },
+
+    async findIssuedByStudentAndCourse(studentId, courseId) {
+      return CertificateModel.findOne({
+        studentId,
+        courseId,
+        status: CERTIFICATE_STATUS.ISSUED,
+      }).lean();
     },
 
     async revokeById(certificateId, revokeData) {
@@ -104,8 +173,8 @@ export function createCertificateRepository({
 
     async findVerificationCertificateContext({ identityFullName, identityFatherName }) {
       const studentDocs = await CertificateStudentModel.find({
-        fullName: buildSpaceFlexibleRegex(identityFullName),
-        fatherName: buildSpaceFlexibleRegex(identityFatherName),
+        identityFullName,
+        identityFatherName,
       })
         .select({ _id: 1 })
         .lean();
@@ -120,20 +189,20 @@ export function createCertificateRepository({
       identityFullName,
       identityFatherName,
     }) {
-      const exactFilter = {
+      // Both lookups are covered by compound indexes on certificate_students:
+      // normalized names handle extra spacing, identity keys handle missing spaces.
+      let studentDocs = await CertificateStudentModel.find({
         normalizedFullName,
         normalizedFatherName,
-      };
-      let studentDocs = await CertificateStudentModel.find(exactFilter)
+      })
         .select({ _id: 1 })
         .lean();
 
       if (!Array.isArray(studentDocs) || studentDocs.length === 0) {
-        const spaceFlexibleFilter = {
-          normalizedFullName: buildSpaceFlexibleRegex(identityFullName),
-          normalizedFatherName: buildSpaceFlexibleRegex(identityFatherName),
-        };
-        studentDocs = await CertificateStudentModel.find(spaceFlexibleFilter)
+        studentDocs = await CertificateStudentModel.find({
+          identityFullName,
+          identityFatherName,
+        })
           .select({ _id: 1 })
           .lean();
       }

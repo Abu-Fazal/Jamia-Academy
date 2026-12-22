@@ -236,6 +236,14 @@ certificateSchema.index(
   { studentId: 1, courseId: 1, issueDate: -1 },
   { name: "idx_certificate_student_course" }
 );
+certificateSchema.index(
+  { studentId: 1, courseId: 1 },
+  {
+    unique: true,
+    name: "uniq_issued_certificate_student_course",
+    partialFilterExpression: { status: CERTIFICATE_STATUS.ISSUED },
+  }
+);
 certificateSchema.index({ courseId: 1, issueDate: -1 }, { name: "idx_certificate_course_issue" });
 certificateSchema.index({ status: 1, issueDate: -1 }, { name: "idx_certificate_status_issue" });
 

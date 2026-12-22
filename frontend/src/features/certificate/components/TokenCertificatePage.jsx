@@ -10,7 +10,7 @@ import {
 import { GlassContainer } from "./GlassContainer";
 import {
   CertificatePreview,
-  CertificatePrintButton,
+  CertificateActions,
 } from "./CertificatePreview";
 import { LoadingPage } from "./states/LoadingPage";
 import { useCertificateReducedMotion } from "../hooks/useCertificateReducedMotion";
@@ -302,7 +302,7 @@ export function TokenCertificatePage({ token }) {
         courseName={courseName}
         certificate={certificateForPreview}
       />
-      <CertificatePrintButton
+      <CertificateActions
         fullName={fullName}
         courseName={courseName}
         certificate={certificateForPreview}

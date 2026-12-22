@@ -94,7 +94,6 @@ describe("certificate token lookup service", () => {
       certificateNo: "JAADFA/26102301",
       registrationNo: "DL08/0036825",
       fullName: "Saqib Tauqueer",
-      fatherName: "Mohammad Tauqueer",
       courseName: "Advanced Diploma in Financial Accounting",
       durationMonths: 6,
       skills: ["Tally Prime", "GST"],
@@ -126,7 +125,7 @@ describe("certificate token lookup service", () => {
     assert.equal(missingResult.verificationBaseUrl, "https://www.jamiaacademy.in/certificate");
   });
 
-  it("falls back to the student record when name snapshots are missing", async () => {
+  it("falls back to the student full name when the snapshot is missing without exposing father name", async () => {
     const { service, state } = createLookupHarness({
       certificate: buildCertificate({ fullNameSnapshot: undefined, fatherNameSnapshot: undefined }),
       student: { _id: STUDENT_ID, fullName: "Legacy Student", fatherName: "Legacy Father" },
@@ -136,7 +135,7 @@ describe("certificate token lookup service", () => {
 
     assert.deepEqual(state.studentIds, [STUDENT_ID]);
     assert.equal(result.fullName, "Legacy Student");
-    assert.equal(result.fatherName, "Legacy Father");
+    assert.equal("fatherName" in result, false);
   });
 
   it("returns 404 when the certificate is missing or its legacy student is unavailable", async () => {

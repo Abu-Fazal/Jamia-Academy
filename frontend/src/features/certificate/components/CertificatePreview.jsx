@@ -1,6 +1,8 @@
 import { useEffect, useId, useState } from "react";
-import { FiPrinter } from "react-icons/fi";
+import { Link } from "react-router-dom";
+import { FiDownload, FiPrinter, FiRefreshCw } from "react-icons/fi";
 import { LoadingSpinner } from "./LoadingSpinner";
+import { DownloadCertificateModal } from "./DownloadCertificateModal";
 import {
   CERTIFICATE_HEIGHT,
   CERTIFICATE_WIDTH,
@@ -81,16 +83,32 @@ export function CertificatePreview({
   );
 }
 
-export function CertificatePrintButton({
+export function CertificateActions({
   fullName,
   courseName,
   certificate,
   className = "",
 }) {
   const [isPrinting, setIsPrinting] = useState(false);
+  const [isDownloadOpen, setIsDownloadOpen] = useState(false);
   const [error, setError] = useState("");
+  const isRevoked = String(certificate?.status || "").toLowerCase() === "revoked";
+
+  const handleOpenDownload = () => {
+    if (isRevoked) {
+      setError(
+        "This certificate has been revoked and cannot be downloaded."
+      );
+      return;
+    }
+    setIsDownloadOpen(true);
+  };
 
   const handlePrint = async () => {
+    if (isRevoked) {
+      setError("This certificate has been revoked and cannot be printed.");
+      return;
+    }
     if (isPrinting) return;
 
     setIsPrinting(true);
@@ -110,30 +128,75 @@ export function CertificatePrintButton({
   };
 
   return (
-    <div className={`flex w-full flex-col items-center gap-2 ${className}`}>
-      <button
-        type="button"
-        onClick={handlePrint}
-        disabled={isPrinting}
-        aria-busy={isPrinting}
-        className="flex h-[50px] w-full max-w-[420px] cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-[#0d1420] shadow-[0_4px_24px_rgba(255,255,255,0.22)] transition-all duration-300 hover:scale-[1.015] hover:shadow-[0_0_0_1px_rgba(255,255,255,0.5),0_12px_36px_rgba(255,255,255,0.3)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2A9D8F] disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:scale-100"
-      >
-        {isPrinting ? (
-          <LoadingSpinner className="h-4 w-4 text-[#0d1420]" />
-        ) : (
-          <FiPrinter className="h-4 w-4" aria-hidden="true" />
-        )}
-        {isPrinting ? "Preparing Certificate..." : "Print Certificate"}
-      </button>
-      {error ? (
-        <p
-          role="alert"
-          className="text-center text-xs font-medium text-[#E63946]"
+    <>
+      <div className={`flex w-full max-w-[520px] flex-col gap-3 ${className}`}>
+        {isRevoked ? (
+          <p
+            role="alert"
+            className="rounded-2xl border border-[#E63946]/45 bg-[#E63946]/15 px-4 py-3 text-center text-xs font-medium leading-relaxed text-[#FFB4B9] sm:text-sm"
+          >
+            This certificate has been revoked and is not valid for
+            verification. Download and print are disabled.
+          </p>
+        ) : null}
+
+        <button
+          type="button"
+          onClick={handleOpenDownload}
+          disabled={isRevoked}
+          aria-disabled={isRevoked}
+          className="flex h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-[#0d1420] shadow-[0_4px_24px_rgba(255,255,255,0.22)] transition-all duration-300 hover:scale-[1.015] hover:shadow-[0_0_0_1px_rgba(255,255,255,0.5),0_12px_36px_rgba(255,255,255,0.3)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2A9D8F] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:hover:scale-100"
         >
-          {error}
-        </p>
+          <FiDownload className="h-4 w-4" aria-hidden="true" />
+          Download Certificate
+        </button>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Link
+            to="/certificate"
+            className="flex h-[46px] items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 text-[13px] font-medium text-white transition-all duration-200 hover:border-white/30 hover:bg-white/[0.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2A9D8F] sm:text-sm"
+          >
+            <FiRefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Check Another Certificate
+          </Link>
+
+          <button
+            type="button"
+            onClick={handlePrint}
+            disabled={isPrinting || isRevoked}
+            aria-disabled={isRevoked}
+            aria-busy={isPrinting}
+            className="flex h-[46px] cursor-pointer items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-4 text-[13px] font-medium text-white transition-all duration-200 hover:border-[#F4A261]/50 hover:bg-white/[0.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4A261] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+          >
+            {isPrinting ? (
+              <LoadingSpinner className="h-4 w-4 text-white" />
+            ) : (
+              <FiPrinter className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            {isPrinting ? "Preparing..." : "Print Certificate"}
+          </button>
+        </div>
+
+        {error ? (
+          <p
+            role="alert"
+            className="text-center text-xs font-medium text-[#E63946]"
+          >
+            {error}
+          </p>
+        ) : null}
+      </div>
+
+      {!isRevoked ? (
+        <DownloadCertificateModal
+          open={isDownloadOpen}
+          fullName={fullName}
+          courseName={courseName}
+          certificate={certificate}
+          onClose={() => setIsDownloadOpen(false)}
+        />
       ) : null}
-    </div>
+    </>
   );
 }
 

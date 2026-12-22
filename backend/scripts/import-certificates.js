@@ -186,6 +186,13 @@ async function main() {
       process.stdout,
       `Certificate creation failures: ${result.certificateCreateFailures.length}`
     );
+    writeLine(
+      process.stdout,
+      `Atomic transaction: ${result.transactional ? "yes" : "no (rollback mode)"}`
+    );
+    if (result.rolledBack) {
+      writeLine(process.stdout, "All writes were rolled back because at least one row failed.");
+    }
   }
 
   printInvalidRows(result.invalidRows);
@@ -207,7 +214,7 @@ async function main() {
     result.studentCreateFailures.length > 0 ||
     result.certificateCreateFailures.length > 0
   ) {
-    writeLine(process.stdout, "Import completed with failures. Fix errors and re-run.");
+    writeLine(process.stdout, "Import rolled back with failures. Fix errors and re-run.");
     process.exitCode = 1;
   } else {
     writeLine(process.stdout, "Import completed successfully.");

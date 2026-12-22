@@ -66,7 +66,17 @@ function buildCertificateAdminApp(overrides = {}) {
 
   const managementService = {
     async listCertificates() {
-      return [certificate];
+      return {
+        certificates: [certificate],
+        pagination: {
+          page: 1,
+          limit: 20,
+          total: 1,
+          totalPages: 1,
+          hasNextPage: false,
+          hasPreviousPage: false,
+        },
+      };
     },
     async getCertificate(id) {
       return { ...certificate, id };

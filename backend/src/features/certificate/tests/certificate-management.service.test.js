@@ -34,10 +34,15 @@ function createManagementHarness({
   repository = {},
   now = () => new Date("2026-12-20T15:30:45.000Z"),
 } = {}) {
-  const state = { revokes: [] };
+  const state = { revokes: [], auditEvents: [] };
   const service = createCertificateManagementService({
     connectDb: async () => {},
     now,
+    auditService: {
+      async record(event) {
+        state.auditEvents.push(event);
+      },
+    },
     repository: {
       async findAll() {
         return [certificate];
@@ -71,17 +76,25 @@ describe("certificate management service", () => {
     const { service } = createManagementHarness();
 
     const list = await service.listCertificates();
-    assert.equal(list.length, 1);
-    assert.equal(list[0].id, CERTIFICATE_ID);
-    assert.equal(list[0].fullNameSnapshot, "Saqib Tauqueer");
-    assert.equal(list[0].fatherNameSnapshot, "Mohammad Tauqueer");
-    assert.equal(list[0].verifyToken, "AbCdEfGhIjKlMnOpQrStUvWxYz012345");
-    assert.equal(list[0].revokedAt, null);
-    assert.equal(list[0].revocationReason, null);
-    assert.deepEqual(list[0].skillsSnapshot, ["Tally Prime", "GST"]);
+    assert.deepEqual(list.pagination, {
+      page: 1,
+      limit: 20,
+      total: 1,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPreviousPage: false,
+    });
+    assert.equal(list.certificates.length, 1);
+    assert.equal(list.certificates[0].id, CERTIFICATE_ID);
+    assert.equal(list.certificates[0].fullNameSnapshot, "Saqib Tauqueer");
+    assert.equal(list.certificates[0].fatherNameSnapshot, "Mohammad Tauqueer");
+    assert.equal(list.certificates[0].verifyToken, "AbCdEfGhIjKlMnOpQrStUvWxYz012345");
+    assert.equal(list.certificates[0].revokedAt, null);
+    assert.equal(list.certificates[0].revocationReason, null);
+    assert.deepEqual(list.certificates[0].skillsSnapshot, ["Tally Prime", "GST"]);
 
     const single = await service.getCertificate(CERTIFICATE_ID);
-    assert.deepEqual(single, list[0]);
+    assert.deepEqual(single, list.certificates[0]);
   });
 
   it("revokes an issued certificate with a UTC date-only timestamp and optional reason", async () => {
@@ -94,6 +107,23 @@ describe("certificate management service", () => {
     assert.equal(revoked.status, "revoked");
     assert.equal(revoked.revokedAt.toISOString(), "2026-12-20T00:00:00.000Z");
     assert.equal(revoked.revocationReason, "Issued with incorrect grade");
+    assert.deepEqual(state.auditEvents, [
+      {
+        action: "certificate.revoked",
+        entityType: "certificate",
+        entityId: CERTIFICATE_ID,
+        before: {
+          status: "issued",
+          certificateNo: "JAADFA/26102301",
+        },
+        after: {
+          status: "revoked",
+          revokedAt: new Date("2026-12-20T00:00:00.000Z"),
+          revocationReason: "Issued with incorrect grade",
+        },
+        context: {},
+      },
+    ]);
     assert.deepEqual(state.revokes, [
       {
         id: CERTIFICATE_ID,

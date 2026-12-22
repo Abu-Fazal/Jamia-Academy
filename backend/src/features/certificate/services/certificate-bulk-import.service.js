@@ -634,6 +634,220 @@ export function buildCertificateImportPlan({
   };
 }
 
+function hasImportFailures(state) {
+  return state.studentCreateFailures.length > 0 || state.certificateCreateFailures.length > 0;
+}
+
+class BulkImportRollbackSignal extends Error {
+  constructor(state) {
+    super("Bulk certificate import failed and was rolled back");
+    this.name = "BulkImportRollbackSignal";
+    this.state = state;
+  }
+}
+
+async function executeCertificateImportPlan({
+  plan,
+  settings,
+  apply,
+  session,
+  studentRepository,
+  certificateRepository,
+  numberService,
+  tokenService,
+  maxCreateAttempts,
+}) {
+  const sessionOptions = session ? { session } : {};
+  const createdStudents = [];
+  const createdStudentDocIds = [];
+  const studentCreateFailures = [];
+  const createdCertificates = [];
+  const createdCertificateDocIds = [];
+  const certificateCreateFailures = [];
+  const createdStudentIds = new Map();
+
+  if (!apply) {
+    return {
+      createdStudents,
+      createdStudentDocIds,
+      studentCreateFailures,
+      createdCertificates,
+      createdCertificateDocIds,
+      certificateCreateFailures,
+    };
+  }
+
+  for (const pendingStudent of plan.pendingStudents) {
+    try {
+      const created = await studentRepository.create(
+        {
+          fullName: pendingStudent.fullName,
+          fatherName: pendingStudent.fatherName,
+          normalizedFullName: pendingStudent.normalizedFullName,
+          normalizedFatherName: pendingStudent.normalizedFatherName,
+        },
+        sessionOptions
+      );
+      const studentId = toIdString(created?._id ?? created?.id);
+      if (!studentId) {
+        throw new Error("Student creation did not return an identifier");
+      }
+
+      createdStudentIds.set(pendingStudent.identityKey, studentId);
+      createdStudentDocIds.push(studentId);
+      createdStudents.push({
+        studentId,
+        fullName: pendingStudent.fullName,
+        fatherName: pendingStudent.fatherName,
+      });
+    } catch (error) {
+      studentCreateFailures.push({
+        fullName: pendingStudent.fullName,
+        fatherName: pendingStudent.fatherName,
+        message: sanitizeDatabaseError(error),
+      });
+    }
+  }
+
+  for (const row of plan.validRows) {
+    let studentId = row.studentId;
+
+    if (row.isNewStudent) {
+      studentId = createdStudentIds.get(row.identityKey) ?? null;
+      if (!studentId) {
+        certificateCreateFailures.push({
+          rowNumber: row.rowNumber,
+          fullName: row.fullName,
+          fatherName: row.fatherName,
+          courseName: row.courseNameSnapshot,
+          message: "Student record could not be created",
+        });
+        continue;
+      }
+    }
+
+    const baseCertificateData = {
+      studentId,
+      courseId: row.courseId,
+      registrationNo: normalizeUpperText(settings.registrationNo),
+      fullNameSnapshot: row.fullName,
+      fatherNameSnapshot: row.fatherName,
+      courseNameSnapshot: row.courseNameSnapshot,
+      durationMonthsSnapshot: row.durationMonthsSnapshot,
+      skillsSnapshot: [...row.skillsSnapshot],
+      grade: row.grade,
+      courseStartDate: new Date(row.courseStartDate.getTime()),
+      courseEndDate: new Date(row.courseEndDate.getTime()),
+      issueDate: new Date(row.issueDate.getTime()),
+      status: CERTIFICATE_STATUS.ISSUED,
+    };
+
+    let createdCertificate = null;
+    let lastError = null;
+
+    for (let attempt = 1; attempt <= maxCreateAttempts; attempt += 1) {
+      let allocation = null;
+      let created = false;
+
+      try {
+        allocation =
+          typeof numberService.allocateCertificateNumber === "function"
+            ? await numberService.allocateCertificateNumber(
+                {
+                  certificatePrefix: settings.certificatePrefix,
+                  courseCode: row.courseCode,
+                  issueDate: row.issueDate,
+                },
+                sessionOptions
+              )
+            : {
+                certificateNo: await numberService.generateNextCertificateNumber({
+                  certificatePrefix: settings.certificatePrefix,
+                  courseCode: row.courseCode,
+                  issueDate: row.issueDate,
+                }),
+              };
+        const verifyToken = tokenService.generateToken();
+        const createdDocument = await certificateRepository.createCertificate(
+          {
+            ...baseCertificateData,
+            certificateNo: allocation.certificateNo,
+            verifyToken,
+          },
+          sessionOptions
+        );
+        created = true;
+
+        const certificateId = toIdString(createdDocument?._id ?? createdDocument?.id);
+        if (certificateId) {
+          createdCertificateDocIds.push(certificateId);
+        }
+
+        createdCertificate = {
+          rowNumber: row.rowNumber,
+          studentId,
+          certificateNo: createdDocument?.certificateNo ?? allocation.certificateNo,
+          fullName: row.fullName,
+          courseName: row.courseNameSnapshot,
+          issueDate: row.issueDate,
+        };
+        break;
+      } catch (error) {
+        if (!created && allocation && typeof numberService.releaseNumber === "function") {
+          await numberService.releaseNumber(allocation, sessionOptions);
+        }
+        lastError = error;
+        if (isDuplicateKeyError(error) && attempt < maxCreateAttempts) {
+          continue;
+        }
+        break;
+      }
+    }
+
+    if (createdCertificate) {
+      createdCertificates.push(createdCertificate);
+    } else {
+      certificateCreateFailures.push({
+        rowNumber: row.rowNumber,
+        fullName: row.fullName,
+        fatherName: row.fatherName,
+        courseName: row.courseNameSnapshot,
+        message: sanitizeDatabaseError(lastError),
+      });
+    }
+  }
+
+  return {
+    createdStudents,
+    createdStudentDocIds,
+    studentCreateFailures,
+    createdCertificates,
+    createdCertificateDocIds,
+    certificateCreateFailures,
+  };
+}
+
+async function rollbackWithoutSession(state, { studentRepository, certificateRepository }) {
+  for (const certificateId of [...state.createdCertificateDocIds].reverse()) {
+    if (typeof certificateRepository.deleteById === "function") {
+      try {
+        await certificateRepository.deleteById(certificateId);
+      } catch {
+        // Best-effort rollback for non-transactional test/driver environments.
+      }
+    }
+  }
+  for (const studentId of [...state.createdStudentDocIds].reverse()) {
+    if (typeof studentRepository.deleteById === "function") {
+      try {
+        await studentRepository.deleteById(studentId);
+      } catch {
+        // Best-effort rollback for non-transactional test/driver environments.
+      }
+    }
+  }
+}
+
 export async function runCertificateImport({
   csvText,
   rows,
@@ -655,8 +869,14 @@ export async function runCertificateImport({
   const importRows =
     rows !== undefined ? (Array.isArray(rows) ? rows : []) : parseCertificateImportCsv(csvText);
 
-  await connectDb();
-
+  const connection = await connectDb();
+  const startSession =
+    typeof connection?.startSession === "function"
+      ? connection.startSession.bind(connection)
+      : typeof connection?.connection?.startSession === "function"
+        ? connection.connection.startSession.bind(connection.connection)
+        : null;
+  let session = null;
   let result;
   let primaryError;
 
@@ -677,138 +897,105 @@ export async function runCertificateImport({
       existingCertificates,
     });
 
-    const createdStudents = [];
-    const studentCreateFailures = [];
-    const createdCertificates = [];
-    const certificateCreateFailures = [];
-    const createdStudentIds = new Map();
+    let state = {
+      createdStudents: [],
+      createdStudentDocIds: [],
+      studentCreateFailures: [],
+      createdCertificates: [],
+      createdCertificateDocIds: [],
+      certificateCreateFailures: [],
+    };
+    let rolledBack = false;
 
     if (apply) {
-      for (const pendingStudent of plan.pendingStudents) {
+      if (startSession) {
+        session = await startSession();
         try {
-          const created = await studentRepository.create({
-            fullName: pendingStudent.fullName,
-            fatherName: pendingStudent.fatherName,
-            normalizedFullName: pendingStudent.normalizedFullName,
-            normalizedFatherName: pendingStudent.normalizedFatherName,
-          });
-          const studentId = toIdString(created?._id ?? created?.id);
-          if (!studentId) {
-            throw new Error("Student creation did not return an identifier");
-          }
+          await session.withTransaction(async () => {
+            const transactionState = await executeCertificateImportPlan({
+              plan,
+              settings,
+              apply: true,
+              session,
+              studentRepository,
+              certificateRepository,
+              numberService,
+              tokenService,
+              maxCreateAttempts,
+            });
 
-          createdStudentIds.set(pendingStudent.identityKey, studentId);
-          createdStudents.push({
-            studentId,
-            fullName: pendingStudent.fullName,
-            fatherName: pendingStudent.fatherName,
+            if (hasImportFailures(transactionState)) {
+              throw new BulkImportRollbackSignal(transactionState);
+            }
+
+            state = transactionState;
           });
         } catch (error) {
-          studentCreateFailures.push({
-            fullName: pendingStudent.fullName,
-            fatherName: pendingStudent.fatherName,
-            message: sanitizeDatabaseError(error),
-          });
-        }
-      }
-
-      for (const row of plan.validRows) {
-        let studentId = row.studentId;
-
-        if (row.isNewStudent) {
-          studentId = createdStudentIds.get(row.identityKey) ?? null;
-          if (!studentId) {
-            certificateCreateFailures.push({
-              rowNumber: row.rowNumber,
-              fullName: row.fullName,
-              fatherName: row.fatherName,
-              courseName: row.courseNameSnapshot,
-              message: "Student record could not be created",
-            });
-            continue;
+          if (error instanceof BulkImportRollbackSignal) {
+            state = error.state;
+            rolledBack = true;
+          } else {
+            throw error;
           }
         }
+      } else {
+        state = await executeCertificateImportPlan({
+          plan,
+          settings,
+          apply: true,
+          session: null,
+          studentRepository,
+          certificateRepository,
+          numberService,
+          tokenService,
+          maxCreateAttempts,
+        });
 
-        const baseCertificateData = {
-          studentId,
-          courseId: row.courseId,
-          registrationNo: normalizeUpperText(settings.registrationNo),
-          fullNameSnapshot: row.fullName,
-          fatherNameSnapshot: row.fatherName,
-          courseNameSnapshot: row.courseNameSnapshot,
-          durationMonthsSnapshot: row.durationMonthsSnapshot,
-          skillsSnapshot: [...row.skillsSnapshot],
-          grade: row.grade,
-          courseStartDate: new Date(row.courseStartDate.getTime()),
-          courseEndDate: new Date(row.courseEndDate.getTime()),
-          issueDate: new Date(row.issueDate.getTime()),
-          status: CERTIFICATE_STATUS.ISSUED,
-        };
-
-        let createdCertificate = null;
-        let lastError = null;
-
-        for (let attempt = 1; attempt <= maxCreateAttempts; attempt += 1) {
-          try {
-            const certificateNo = await numberService.generateNextCertificateNumber({
-              certificatePrefix: settings.certificatePrefix,
-              courseCode: row.courseCode,
-              issueDate: row.issueDate,
-            });
-            const verifyToken = tokenService.generateToken();
-            const created = await certificateRepository.createCertificate({
-              ...baseCertificateData,
-              certificateNo,
-              verifyToken,
-            });
-
-            createdCertificate = {
-              rowNumber: row.rowNumber,
-              studentId,
-              certificateNo: created?.certificateNo ?? certificateNo,
-              fullName: row.fullName,
-              courseName: row.courseNameSnapshot,
-              issueDate: row.issueDate,
-            };
-            break;
-          } catch (error) {
-            lastError = error;
-            if (isDuplicateKeyError(error) && attempt < maxCreateAttempts) {
-              continue;
-            }
-            break;
-          }
-        }
-
-        if (createdCertificate) {
-          createdCertificates.push(createdCertificate);
-        } else {
-          certificateCreateFailures.push({
-            rowNumber: row.rowNumber,
-            fullName: row.fullName,
-            fatherName: row.fatherName,
-            courseName: row.courseNameSnapshot,
-            message: sanitizeDatabaseError(lastError),
-          });
+        if (hasImportFailures(state)) {
+          await rollbackWithoutSession(state, { studentRepository, certificateRepository });
+          rolledBack = true;
         }
       }
     }
 
+    if (rolledBack) {
+      state = {
+        ...state,
+        createdStudents: [],
+        createdStudentDocIds: [],
+        createdCertificates: [],
+        createdCertificateDocIds: [],
+      };
+    }
+
     result = {
-      applied: Boolean(apply),
+      applied: Boolean(apply) && !rolledBack,
+      requestedApply: Boolean(apply),
+      rolledBack,
+      transactional: Boolean(startSession),
       totalRows: plan.totalRows,
       validRows: plan.validRows.length,
       invalidRows: plan.invalidRows,
       duplicateRows: plan.duplicateRows,
       alreadyImportedRows: plan.alreadyImportedRows,
       pendingStudents: plan.pendingStudents,
-      createdStudents,
-      studentCreateFailures,
-      createdCertificates,
-      certificateCreateFailures,
+      createdStudents: state.createdStudents,
+      studentCreateFailures: state.studentCreateFailures,
+      createdCertificates: state.createdCertificates,
+      certificateCreateFailures: state.certificateCreateFailures,
     };
   } catch (error) {
     primaryError = error;
+  } finally {
+    if (session) {
+      try {
+        await session.endSession();
+      } catch (error) {
+        if (!primaryError) {
+          primaryError = error;
+        }
+      }
+    }
   }
 
   try {

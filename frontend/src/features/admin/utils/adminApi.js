@@ -164,9 +164,40 @@ export async function updateAdminSettings(token, input, signal) {
   return data.settings || null;
 }
 
-export async function listAdminCourses(token, signal) {
-  const data = await adminRequest("/courses", { token, signal });
-  return Array.isArray(data.courses) ? data.courses : [];
+function buildQueryString(params = {}) {
+  const searchParams = new URLSearchParams();
+  if (params && typeof params === "object") {
+    for (const [key, value] of Object.entries(params)) {
+      if (value === undefined || value === null || value === "") {
+        continue;
+      }
+      if (key === "status" && value === "all") {
+        continue;
+      }
+      searchParams.set(key, String(value));
+    }
+  }
+  const query = searchParams.toString();
+  return query ? `?${query}` : "";
+}
+
+function toListResponse(data, collectionKey) {
+  const rawItems = data?.[collectionKey];
+  return {
+    items: Array.isArray(rawItems) ? rawItems : [],
+    pagination:
+      data?.pagination && typeof data.pagination === "object"
+        ? data.pagination
+        : null,
+  };
+}
+
+export async function listAdminCourses(token, params = {}, signal) {
+  const data = await adminRequest(`/courses${buildQueryString(params)}`, {
+    token,
+    signal,
+  });
+  return toListResponse(data, "courses");
 }
 
 export async function createAdminCourse(token, input, signal) {
@@ -204,9 +235,12 @@ export async function deleteAdminCourse(token, courseId, signal) {
   return data.id || courseId;
 }
 
-export async function listAdminStudents(token, signal) {
-  const data = await adminRequest("/students", { token, signal });
-  return Array.isArray(data.students) ? data.students : [];
+export async function listAdminStudents(token, params = {}, signal) {
+  const data = await adminRequest(`/students${buildQueryString(params)}`, {
+    token,
+    signal,
+  });
+  return toListResponse(data, "students");
 }
 
 export async function createAdminStudent(token, input, signal) {
@@ -244,9 +278,12 @@ export async function deleteAdminStudent(token, studentId, signal) {
   return data.id || studentId;
 }
 
-export async function listAdminCertificates(token, signal) {
-  const data = await adminRequest("/certificates", { token, signal });
-  return Array.isArray(data.certificates) ? data.certificates : [];
+export async function listAdminCertificates(token, params = {}, signal) {
+  const data = await adminRequest(`/certificates${buildQueryString(params)}`, {
+    token,
+    signal,
+  });
+  return toListResponse(data, "certificates");
 }
 
 export async function issueAdminCertificate(token, input, signal) {

@@ -306,10 +306,10 @@ describe("certificate production repositories", () => {
       identityFatherName: "mohammadkumar",
     });
 
-    assert.equal(calls.studentFilter.fullName instanceof RegExp, true);
-    assert.equal(calls.studentFilter.fullName.test("Rahul Kumar"), true);
-    assert.equal(calls.studentFilter.fatherName instanceof RegExp, true);
-    assert.equal(calls.studentFilter.fatherName.test("Mohammad Kumar"), true);
+    assert.deepEqual(calls.studentFilter, {
+      identityFullName: "rahulkumar",
+      identityFatherName: "mohammadkumar",
+    });
     assert.deepEqual(calls.studentProjection, { _id: 1 });
     assert.deepEqual(calls.certificateFilter, {
       studentId: ["student-1"],
@@ -394,7 +394,7 @@ describe("certificate production repositories", () => {
     });
   });
 
-  it("falls back to space-flexible normalized identity lookup when exact query has no match", async () => {
+  it("falls back to the indexed identity-key lookup when normalized names have no match", async () => {
     const calls = { student: [] };
     let certificateQueryCount = 0;
 
@@ -455,10 +455,10 @@ describe("certificate production repositories", () => {
       normalizedFullName: "rahulkumar",
       normalizedFatherName: "mohammadkumar",
     });
-    assert.equal(calls.student[1].normalizedFullName instanceof RegExp, true);
-    assert.equal(calls.student[1].normalizedFullName.test("rahul kumar"), true);
-    assert.equal(calls.student[1].normalizedFatherName instanceof RegExp, true);
-    assert.equal(calls.student[1].normalizedFatherName.test("mohammad kumar"), true);
+    assert.deepEqual(calls.student[1], {
+      identityFullName: "rahulkumar",
+      identityFatherName: "mohammadkumar",
+    });
     assert.equal(certificateQueryCount, 1);
     assert.deepEqual(calls.certificateFilter, { studentId: ["student-2"] });
     assert.deepEqual(result, {

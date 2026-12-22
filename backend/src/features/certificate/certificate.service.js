@@ -47,37 +47,19 @@ function findMatchingCertificate(certificates, normalized) {
 
 function buildPublicCertificateData({
   certificate,
-  student,
-  matchedCourse,
   settings,
+  fallbackFullName,
+  fallbackCourseName,
 }) {
   const verificationBaseUrl =
     normalizeDisplayText(settings?.verificationBaseUrl) || DEFAULT_VERIFICATION_BASE_URL;
   const configuredRegistrationNo = normalizeDisplayText(settings?.registrationNo);
 
-  if (!certificate) {
-    return {
-      certificateNo: "",
-      registrationNo: configuredRegistrationNo,
-      fullName: student.fullName,
-      courseName: matchedCourse.name,
-      durationMonths: null,
-      skills: [],
-      grade: "",
-      courseStartDate: null,
-      courseEndDate: null,
-      issueDate: null,
-      status: "verified",
-      revokedAt: null,
-      verificationBaseUrl,
-    };
-  }
-
   return {
     certificateNo: certificate.certificateNo || "",
     registrationNo: certificate.registrationNo || configuredRegistrationNo,
-    fullName: certificate.fullNameSnapshot || student.fullName,
-    courseName: certificate.courseNameSnapshot || matchedCourse.name,
+    fullName: certificate.fullNameSnapshot || fallbackFullName,
+    courseName: certificate.courseNameSnapshot || fallbackCourseName,
     durationMonths:
       certificate.durationMonthsSnapshot === undefined
         ? null
@@ -116,54 +98,59 @@ export function createCertificateService({
         );
       }
 
-      let verificationContext = null;
-
       // Canonical path: issued/revoked certificates live in the production
       // certificate collections, so search them first.
       if (typeof repository.findVerificationCertificatesByIdentity === "function") {
+        let context;
         try {
-          const context = await repository.findVerificationCertificatesByIdentity(normalized);
-          if (context && typeof context === "object") {
-            verificationContext = context;
-            const matchedCertificate = findMatchingCertificate(
-              context.certificates,
-              normalized
-            );
-
-            if (matchedCertificate) {
-              const fullName =
-                normalizeDisplayText(matchedCertificate.fullNameSnapshot) ||
-                normalized.fullName;
-              const courseName =
-                normalizeDisplayText(matchedCertificate.courseNameSnapshot) ||
-                normalized.courseName;
-
-              return {
-                verified: true,
-                data: {
-                  fullName,
-                  courseName,
-                  message: buildSuccessMessage(fullName, courseName),
-                  certificate: buildPublicCertificateData({
-                    certificate: matchedCertificate,
-                    student: { fullName },
-                    matchedCourse: { name: courseName },
-                    settings: context.settings,
-                  }),
-                },
-              };
-            }
-          }
+          context = await repository.findVerificationCertificatesByIdentity(normalized);
         } catch (err) {
           if (err instanceof AppError) {
             throw err;
           }
-          verificationContext = null;
+          throw new AppError(
+            CERTIFICATE_MESSAGES.DB_UNAVAILABLE,
+            HTTP_STATUS.SERVICE_UNAVAILABLE,
+            "DB_UNAVAILABLE"
+          );
+        }
+
+        if (context && typeof context === "object") {
+          const matchedCertificate = findMatchingCertificate(
+            context.certificates,
+            normalized
+          );
+
+          if (matchedCertificate) {
+            const fullName =
+              normalizeDisplayText(matchedCertificate.fullNameSnapshot) ||
+              normalized.fullName;
+            const courseName =
+              normalizeDisplayText(matchedCertificate.courseNameSnapshot) ||
+              normalized.courseName;
+
+            return {
+              verified: true,
+              data: {
+                fullName,
+                courseName,
+                message: buildSuccessMessage(fullName, courseName),
+                certificate: buildPublicCertificateData({
+                  certificate: matchedCertificate,
+                  settings: context.settings,
+                  fallbackFullName: fullName,
+                  fallbackCourseName: courseName,
+                }),
+              },
+            };
+          }
         }
       }
 
-      // Legacy fallback: keeps older student records without issued
-      // certificates verifiable with the same normalization rules.
+      // Legacy fallback: older student records remain searchable, but a
+      // certificate is only shown when a real issued/revoked record exists.
+      // A legacy match without a certificate returns a clear not-issued result
+      // instead of generating a blank printable certificate.
       let candidates;
       try {
         candidates = await repository.findStudentsByIdentity(normalized);
@@ -181,6 +168,7 @@ export function createCertificateService({
       if (!Array.isArray(candidates) || candidates.length === 0) {
         return {
           verified: false,
+          code: "CERTIFICATE_NOT_FOUND",
           message: CERTIFICATE_MESSAGES.NOT_FOUND,
         };
       }
@@ -191,43 +179,17 @@ export function createCertificateService({
         }
         const matchedCourse = findMatchingCourse(student.courses, normalized.normalizedCourseName);
         if (matchedCourse) {
-          const data = {
-            fullName: student.fullName,
-            courseName: matchedCourse.name,
-            message: buildSuccessMessage(student.fullName, matchedCourse.name),
-          };
-
-          let context = verificationContext;
-          if (!context && typeof repository.findVerificationCertificateContext === "function") {
-            try {
-              context = await repository.findVerificationCertificateContext(normalized);
-            } catch {
-              context = null;
-            }
-          }
-
-          if (context && typeof context === "object") {
-            const matchedCertificate = findMatchingCertificate(
-              context.certificates,
-              normalized
-            );
-            data.certificate = buildPublicCertificateData({
-              certificate: matchedCertificate,
-              student,
-              matchedCourse,
-              settings: context.settings,
-            });
-          }
-
           return {
-            verified: true,
-            data,
+            verified: false,
+            code: "CERTIFICATE_NOT_ISSUED",
+            message: CERTIFICATE_MESSAGES.NOT_ISSUED,
           };
         }
       }
 
       return {
         verified: false,
+        code: "CERTIFICATE_NOT_FOUND",
         message: CERTIFICATE_MESSAGES.NOT_FOUND,
       };
     },

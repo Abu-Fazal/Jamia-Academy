@@ -1,13 +1,20 @@
 import { memo } from "react";
-import { motion } from "motion/react";
+import { motion as Motion } from "motion/react";
 import { CERTIFICATE_FIELDS } from "../data/certificate.data";
 import { certFieldsContainerVariants } from "../motion/certificate.motion";
 import { AnimatedInput } from "./AnimatedInput";
 import { SearchableDropdown } from "./SearchableDropdown";
 
-function FormFieldsBase({ formData, errors, onChange, onBlur, disabled }) {
+function FormFieldsBase({
+  formData,
+  errors,
+  onChange,
+  onBlur,
+  disabled,
+  courseOptions,
+}) {
   return (
-    <motion.div
+    <Motion.div
       variants={certFieldsContainerVariants}
       initial="hidden"
       animate="visible"
@@ -20,7 +27,11 @@ function FormFieldsBase({ formData, errors, onChange, onBlur, disabled }) {
               key={field.id}
               id={field.id}
               name={field.name}
-              options={field.options || []}
+              options={
+                field.name === "courseName" && Array.isArray(courseOptions)
+                  ? courseOptions
+                  : field.options || []
+              }
               value={formData[field.name] || ""}
               label={field.label}
               direction={field.direction}
@@ -44,7 +55,7 @@ function FormFieldsBase({ formData, errors, onChange, onBlur, disabled }) {
           />
         );
       })}
-    </motion.div>
+    </Motion.div>
   );
 }
 

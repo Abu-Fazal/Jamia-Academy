@@ -7,6 +7,35 @@ import { createCertificateController } from "../certificate.controller.js";
 import { CERTIFICATE_MESSAGES } from "../certificate.constants.js";
 import { createCertificateService } from "../certificate.service.js";
 
+function identityKey(value) {
+  return String(value ?? "").toLowerCase().replace(/\s+/g, "");
+}
+
+const DEFAULT_CERTIFICATE_CONTEXT = {
+  certificates: [
+    {
+      status: "issued",
+      fullNameSnapshot: "Rahul Kumar",
+      fatherNameSnapshot: "Mohammad Kumar",
+      courseNameSnapshot: "Advanced Excel",
+      certificateNo: "JAEXL/26102301",
+      registrationNo: "DL08/0036825",
+      durationMonthsSnapshot: 3,
+      skillsSnapshot: ["Excel", "Tally Prime"],
+      grade: "S",
+      courseStartDate: new Date("2026-09-12T00:00:00.000Z"),
+      courseEndDate: new Date("2026-12-12T00:00:00.000Z"),
+      issueDate: new Date("2026-12-12T00:00:00.000Z"),
+      verifyToken: "AbCdEfGhIjKlMnOpQrStUvWxYz012345",
+    },
+  ],
+  settings: {
+    key: "institute",
+    registrationNo: "DL08/0036825",
+    verificationBaseUrl: "http://localhost:5173/certificate",
+  },
+};
+
 function buildTestApp({
   records = [
     {
@@ -17,21 +46,28 @@ function buildTestApp({
   ],
   connectDb = async () => {},
   rateLimiter,
-  certificateContext,
+  certificateContext = DEFAULT_CERTIFICATE_CONTEXT,
 } = {}) {
+  const context =
+    certificateContext === undefined ? { certificates: [], settings: null } : certificateContext;
+
   const repository = {
     async findStudentsByIdentity({ identityFullName, identityFatherName }) {
       return records.filter(
         (r) =>
-          r.fullName.toLowerCase().replace(/\s+/g, "") === identityFullName &&
-          r.fatherName.toLowerCase().replace(/\s+/g, "") === identityFatherName
+          identityKey(r.fullName) === identityFullName &&
+          identityKey(r.fatherName) === identityFatherName
       );
     },
+    async findVerificationCertificatesByIdentity({ identityFullName, identityFatherName }) {
+      const certificates = (context?.certificates || []).filter(
+        (certificate) =>
+          identityKey(certificate.fullNameSnapshot) === identityFullName &&
+          identityKey(certificate.fatherNameSnapshot) === identityFatherName
+      );
+      return { certificates, settings: context?.settings || null };
+    },
   };
-
-  if (certificateContext !== undefined) {
-    repository.findVerificationCertificateContext = async () => certificateContext;
-  }
 
   const service = createCertificateService({
     connectDb,
@@ -49,12 +85,14 @@ describe("certificate.routes", () => {
     assert.equal(res.body.success, true);
   });
 
-  it("GET /api/health returns 200 ok", async () => {
+  it("GET /api/health returns 200 with database status, latency, and uptime", async () => {
     const app = buildTestApp();
     const res = await request(app).get("/api/health").set("Origin", "http://localhost:5173");
     assert.equal(res.status, 200);
     assert.equal(res.body.success, true);
-    assert.equal(res.body.status, "ok");
+    assert.equal(res.body.status, res.body.database.connected ? "ok" : "degraded");
+    assert.equal(typeof res.body.uptimeSeconds, "number");
+    assert.equal("latencyMs" in res.body.database, true);
   });
 
   it("POST /api/v1/certificates/verify returns 200 without leaking private fields", async () => {
@@ -69,14 +107,15 @@ describe("certificate.routes", () => {
       });
 
     assert.equal(res.status, 200);
+    assert.equal(res.headers["cache-control"], "no-store");
     assert.equal(res.body.success, true);
-    assert.deepEqual(res.body.data, {
-      fullName: "Rahul Kumar",
-      courseName: "Advanced Excel",
-    });
+    assert.equal(res.body.data.fullName, "Rahul Kumar");
+    assert.equal(res.body.data.courseName, "Advanced Excel");
+    assert.equal(res.body.data.certificate.certificateNo, "JAEXL/26102301");
     assert.equal("phone" in res.body.data, false);
     assert.equal("fatherName" in res.body.data, false);
     assert.equal("_id" in res.body.data, false);
+    assert.equal("verifyToken" in res.body.data.certificate, false);
   });
 
   it("includes public certificate template data when a record exists", async () => {
@@ -154,7 +193,29 @@ describe("certificate.routes", () => {
 
     assert.equal(res.status, 404);
     assert.equal(res.body.success, false);
+    assert.equal(res.body.code, "CERTIFICATE_NOT_FOUND");
     assert.equal(res.body.message, CERTIFICATE_MESSAGES.NOT_FOUND);
+  });
+
+  it("returns 404 not-issued for a legacy student record without a real certificate", async () => {
+    const app = buildTestApp({
+      certificateContext: { certificates: [], settings: null },
+    });
+    const res = await request(app)
+      .post("/api/v1/certificates/verify")
+      .set("Origin", "http://localhost:5173")
+      .send({
+        fullName: "Rahul Kumar",
+        fatherName: "Mohammad Kumar",
+        courseName: "Advanced Excel",
+      });
+
+    assert.equal(res.status, 404);
+    assert.equal(res.headers["cache-control"], "no-store");
+    assert.equal(res.body.success, false);
+    assert.equal(res.body.code, "CERTIFICATE_NOT_ISSUED");
+    assert.equal(res.body.message, CERTIFICATE_MESSAGES.NOT_ISSUED);
+    assert.equal("data" in res.body, false);
   });
 
   it("returns 400 for missing required fields or removed phone field", async () => {
