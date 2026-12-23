@@ -13,6 +13,14 @@ const loginSchema = z
       .string(typeErrorMessages("Password is required", "Invalid password"))
       .min(1, "Password is required")
       .max(MAX_ADMIN_PASSWORD_LENGTH, "Password is too long"),
+    totp: z.preprocess(
+      (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+      z
+        .string(typeErrorMessages("Authenticator code is required", "Invalid authenticator code"))
+        .trim()
+        .regex(/^\d{6}$/, "Authenticator code must be 6 digits")
+        .optional()
+    ),
   })
   .strict();
 

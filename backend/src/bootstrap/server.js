@@ -40,14 +40,24 @@ export async function startServer(app) {
 
   const shutdown = async (signal) => {
     logger.info({ signal }, "Shutting down server");
+    const forceExitTimer = setTimeout(() => {
+      logger.error({ signal }, "Graceful shutdown timed out, forcing exit");
+      process.exit(1);
+    }, 10_000);
+    forceExitTimer.unref?.();
     server.close(async () => {
-      await disconnectFromDatabase();
-      process.exit(0);
+      clearTimeout(forceExitTimer);
+      try {
+        await disconnectFromDatabase();
+      } finally {
+        process.exit(0);
+      }
     });
+    server.closeIdleConnections?.();
   };
 
-  process.on("SIGINT", () => shutdown("SIGINT"));
-  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.once("SIGINT", () => shutdown("SIGINT"));
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
 
   return server;
 }

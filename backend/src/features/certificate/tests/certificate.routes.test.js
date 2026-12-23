@@ -8,7 +8,9 @@ import { CERTIFICATE_MESSAGES } from "../certificate.constants.js";
 import { createCertificateService } from "../certificate.service.js";
 
 function identityKey(value) {
-  return String(value ?? "").toLowerCase().replace(/\s+/g, "");
+  return String(value ?? "")
+    .toLowerCase()
+    .replace(/\s+/g, "");
 }
 
 const DEFAULT_CERTIFICATE_CONTEXT = {
@@ -250,11 +252,11 @@ describe("certificate.routes", () => {
       .post("/api/v1/certificates/verify")
       .set("Origin", "http://localhost:5173")
       .send({
-      fullName: "Rahul Kumar",
-      fatherName: "Mohammad Kumar",
-      courseName: "Advanced Excel",
-      $ne: "",
-    });
+        fullName: "Rahul Kumar",
+        fatherName: "Mohammad Kumar",
+        courseName: "Advanced Excel",
+        $ne: "",
+      });
     assert.equal(extraRes.status, 400);
 
     const badJsonRes = await request(app)
@@ -336,9 +338,7 @@ describe("certificate.routes", () => {
 
   it("returns 404 for unknown routes", async () => {
     const app = buildTestApp();
-    const res = await request(app)
-      .get("/api/nonexistent")
-      .set("Origin", "http://localhost:5173");
+    const res = await request(app).get("/api/nonexistent").set("Origin", "http://localhost:5173");
     assert.equal(res.status, 404);
     assert.equal(res.body.success, false);
   });

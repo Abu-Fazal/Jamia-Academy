@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { FiAlertTriangle, FiLock, FiLogIn, FiUser } from "react-icons/fi";
+import { FiAlertTriangle, FiKey, FiLock, FiLogIn, FiUser } from "react-icons/fi";
 import { LoadingSpinner } from "../../certificate/components/LoadingSpinner";
+import { getAdminAuthConfig } from "../utils/adminApi";
 
 const INPUT_CLASS =
   "h-12 w-full rounded-2xl border border-white/15 bg-white/[0.06] pl-11 pr-4 text-sm text-white outline-none transition placeholder:text-white/35 focus:border-[#2A9D8F] focus:bg-white/[0.09] focus:shadow-[0_0_0_3px_rgba(42,157,143,0.16)]";
@@ -8,6 +9,8 @@ const INPUT_CLASS =
 export function AdminLoginForm({ onSubmit, initialMessage = "" }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [totp, setTotp] = useState("");
+  const [totpRequired, setTotpRequired] = useState(false);
   const [error, setError] = useState(initialMessage);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -16,6 +19,26 @@ export function AdminLoginForm({ onSubmit, initialMessage = "" }) {
       setError(initialMessage);
     }
   }, [initialMessage]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let isActive = true;
+
+    getAdminAuthConfig(controller.signal)
+      .then((config) => {
+        if (isActive) {
+          setTotpRequired(config.totpRequired);
+        }
+      })
+      .catch(() => {
+        // Keep password-only login when the public auth config cannot be loaded.
+      });
+
+    return () => {
+      isActive = false;
+      controller.abort();
+    };
+  }, []);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -33,17 +56,30 @@ export function AdminLoginForm({ onSubmit, initialMessage = "" }) {
       return;
     }
 
+    const normalizedTotp = totp.trim();
+    if (totpRequired && !/^\d{6}$/.test(normalizedTotp)) {
+      setError("Enter the 6-digit code from your authenticator app.");
+      return;
+    }
+
     setIsSubmitting(true);
     setError("");
 
     try {
-      await onSubmit({ username: trimmedUsername, password });
+      const payload = { username: trimmedUsername, password };
+      if (normalizedTotp) {
+        payload.totp = normalizedTotp;
+      }
+      await onSubmit(payload);
     } catch (loginError) {
       setError(
         loginError instanceof Error && loginError.message
           ? loginError.message
           : "Unable to login. Please check your credentials and try again."
       );
+      if (totpRequired) {
+        setTotp("");
+      }
       setIsSubmitting(false);
     }
   };
@@ -67,7 +103,8 @@ export function AdminLoginForm({ onSubmit, initialMessage = "" }) {
           Admin Login
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-white/60">
-          Certificate issue, revoke aur settings manage karne ke liye login karein.
+          Sign in to issue, revoke, and manage certificates, courses, students,
+          and settings.
         </p>
       </div>
 
@@ -129,6 +166,45 @@ export function AdminLoginForm({ onSubmit, initialMessage = "" }) {
             />
           </div>
         </div>
+
+        {totpRequired && (
+          <div>
+            <label
+              htmlFor="admin-totp"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.12em] text-white/60"
+            >
+              Authenticator Code <span aria-hidden="true" className="text-[#FF8A8A]">*</span>
+              <span className="sr-only"> (required)</span>
+            </label>
+            <div className="relative">
+              <FiKey
+                className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40"
+                aria-hidden="true"
+              />
+              <input
+                id="admin-totp"
+                name="totp"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                required
+                aria-required="true"
+                value={totp}
+                onChange={(event) =>
+                  setTotp(event.target.value.replace(/\D/g, "").slice(0, 6))
+                }
+                placeholder="6-digit code"
+                disabled={isSubmitting}
+                className={INPUT_CLASS}
+              />
+            </div>
+            <p className="mt-1.5 text-[11px] text-white/45">
+              Enter the current code from your authenticator app.
+            </p>
+          </div>
+        )}
 
         {error && (
           <p

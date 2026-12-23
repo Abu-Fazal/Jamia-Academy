@@ -4,7 +4,7 @@ export function buildGalleryData() {
     import: "default",
   });
 
-  return Object.entries(modules).map(([path, image], index) => ({
+  return Object.entries(modules).map(([, image], index) => ({
     id: index + 1,
     image,
     title: "",

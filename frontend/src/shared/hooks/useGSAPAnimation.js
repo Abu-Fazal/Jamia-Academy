@@ -12,6 +12,7 @@ const useGSAPAnimation = (animationCallback, deps = []) => {
     }, scope);
 
     return () => ctx.revert();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
   return scope;

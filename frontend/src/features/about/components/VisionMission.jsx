@@ -26,7 +26,7 @@ const VisionMission = () => {
 
   const prefersReducedMotion = usePrefersReducedMotion();
 
-  const scopeRef = useGSAPAnimation((scope) => {
+  const scopeRef = useGSAPAnimation(() => {
     if (!sectionRef.current) return;
 
     if (prefersReducedMotion) {

@@ -5,6 +5,9 @@ import App from "./app/App.jsx";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { initServiceWorker } from "./pwa/registerSW.js";
+import { initializeSentry } from "./config/sentry.js";
+
+initializeSentry();
 
 const router = createBrowserRouter([
   {

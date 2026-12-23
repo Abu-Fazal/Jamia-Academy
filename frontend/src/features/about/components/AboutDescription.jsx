@@ -1,5 +1,5 @@
 
-import React, { useRef, useState, useMemo } from "react";
+import React, { useRef, useMemo } from "react";
 
 
 import { motion } from "motion/react";
@@ -54,7 +54,7 @@ const AboutDescription = () => {
   const safeFeatures = Array.isArray(features) ? features : [];
   const safeBadges = Array.isArray(aboutDescription?.badges) ? aboutDescription.badges : [];
 
-  const scopeRef = useGSAPAnimation((scope) => {
+  useGSAPAnimation(() => {
     if (!sectionRef.current) return;
 
     const tl = gsap.timeline({

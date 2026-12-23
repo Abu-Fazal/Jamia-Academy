@@ -14,10 +14,7 @@ export function createAdminCertificateController({
   return {
     async issueCertificate(req, res) {
       const input = validateIssueCertificateInput(req.body);
-      const certificate = await issueService.issueCertificate(
-        input,
-        buildAuditContext(req)
-      );
+      const certificate = await issueService.issueCertificate(input, buildAuditContext(req));
 
       res.status(HTTP_STATUS.CREATED).json({
         success: true,

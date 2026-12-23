@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { AppError } from "../../../shared/errors/app-error.js";
 import { AuditLog } from "../models/audit-log.model.js";
-import {
-  buildAuditContext,
-  createAuditLogService,
-} from "../services/audit-log.service.js";
+import { buildAuditContext, createAuditLogService } from "../services/audit-log.service.js";
 
 describe("audit log model", () => {
   it("stores admin actions in append-only audit_logs with query indexes", async () => {

@@ -14,8 +14,8 @@ export default function AdminPage() {
   const [session, setSession] = useState(() => getStoredAdminSession());
   const [authMessage, setAuthMessage] = useState("");
 
-  const handleLogin = useCallback(async ({ username, password }) => {
-    const result = await loginAdmin({ username, password });
+  const handleLogin = useCallback(async ({ username, password, totp }) => {
+    const result = await loginAdmin({ username, password, totp });
     const nextSession = saveAdminSession(result);
     setAuthMessage("");
     setSession(nextSession);

@@ -41,11 +41,7 @@ export function createStudentRepository({ StudentModel = CertificateStudent } = 
     async findPaginated({ skip = 0, limit = 20, search = "" } = {}) {
       const filter = buildSearchFilter(search);
       const [items, total] = await Promise.all([
-        StudentModel.find(filter)
-          .sort({ fullName: 1 })
-          .skip(skip)
-          .limit(limit)
-          .lean(),
+        StudentModel.find(filter).sort({ fullName: 1 }).skip(skip).limit(limit).lean(),
         StudentModel.countDocuments(filter),
       ]);
       return { items: Array.isArray(items) ? items : [], total: Number(total) || 0 };

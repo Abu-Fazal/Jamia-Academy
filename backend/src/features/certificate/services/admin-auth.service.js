@@ -17,6 +17,7 @@ import {
 } from "../../../shared/constants/auth.constants.js";
 import { HTTP_STATUS } from "../../../shared/constants/http-status.js";
 import { AppError } from "../../../shared/errors/app-error.js";
+import { isValidTotpSecret, verifyTotpCode } from "../utils/totp.js";
 
 const scryptAsync = promisify(scryptCallback);
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/;
@@ -61,12 +62,19 @@ function resolveAuthConfig(envConfig) {
     typeof envConfig?.adminUsername === "string" ? envConfig.adminUsername.trim() : "";
   const passwordRecord = parsePasswordHash(envConfig?.adminPasswordHash);
   const jwtSecret = typeof envConfig?.adminJwtSecret === "string" ? envConfig.adminJwtSecret : "";
+  const rawTotpSecret =
+    typeof envConfig?.adminTotpSecret === "string" ? envConfig.adminTotpSecret.trim() : "";
 
-  if (!username || !passwordRecord || jwtSecret.length < MIN_ADMIN_JWT_SECRET_LENGTH) {
+  if (
+    !username ||
+    !passwordRecord ||
+    jwtSecret.length < MIN_ADMIN_JWT_SECRET_LENGTH ||
+    (rawTotpSecret.length > 0 && !isValidTotpSecret(rawTotpSecret))
+  ) {
     return null;
   }
 
-  return { username, passwordRecord, jwtSecret };
+  return { username, passwordRecord, jwtSecret, totpSecret: rawTotpSecret || "" };
 }
 
 export function getAdminAuthConfigStatus(envConfig = env) {
@@ -76,15 +84,21 @@ export function getAdminAuthConfigStatus(envConfig = env) {
   const passwordRecord = parsePasswordHash(rawPasswordHash);
   const jwtSecret = typeof envConfig?.adminJwtSecret === "string" ? envConfig.adminJwtSecret : "";
   const jwtSecretValid = jwtSecret.length >= MIN_ADMIN_JWT_SECRET_LENGTH;
+  const rawTotpSecret =
+    typeof envConfig?.adminTotpSecret === "string" ? envConfig.adminTotpSecret.trim() : "";
+  const totpConfigured = rawTotpSecret.length > 0;
+  const totpValid = !totpConfigured || isValidTotpSecret(rawTotpSecret);
 
   return {
-    configured: Boolean(username && passwordRecord && jwtSecretValid),
+    configured: Boolean(username && passwordRecord && jwtSecretValid && totpValid),
     usernameConfigured: Boolean(username),
     passwordHashConfigured:
       typeof rawPasswordHash === "string" && rawPasswordHash.trim().length > 0,
     passwordHashValid: Boolean(passwordRecord),
     jwtSecretConfigured: jwtSecret.length > 0,
     jwtSecretValid,
+    totpConfigured,
+    totpValid,
   };
 }
 
@@ -106,7 +120,14 @@ function invalidTokenError() {
 
 export function createAdminAuthService({ envConfig = env, jwtImpl = jwt } = {}) {
   return {
-    async login({ username, password } = {}) {
+    getLoginConfig() {
+      const status = getAdminAuthConfigStatus(envConfig);
+      return {
+        totpRequired: Boolean(status.totpConfigured && status.totpValid),
+      };
+    },
+
+    async login({ username, password, totp } = {}) {
       const config = resolveAuthConfig(envConfig);
       if (!config) {
         throw authNotConfiguredError();
@@ -133,6 +154,14 @@ export function createAdminAuthService({ envConfig = env, jwtImpl = jwt } = {}) 
           "Invalid username or password",
           HTTP_STATUS.UNAUTHORIZED,
           "INVALID_ADMIN_CREDENTIALS"
+        );
+      }
+
+      if (config.totpSecret && !verifyTotpCode(totp, config.totpSecret)) {
+        throw new AppError(
+          "Invalid authenticator code",
+          HTTP_STATUS.UNAUTHORIZED,
+          "INVALID_ADMIN_TOTP"
         );
       }
 

@@ -196,6 +196,17 @@ describe("admin routes", () => {
 
     const getLogin = await request(app).get("/api/v1/admin/auth/login").set("Origin", ORIGIN);
     assert.equal(getLogin.status, 405);
+
+    const config = await request(app).get("/api/v1/admin/auth/config").set("Origin", ORIGIN);
+    assert.equal(config.status, 200);
+    assert.equal(config.body.success, true);
+    assert.deepEqual(config.body.data, { totpRequired: false });
+
+    const configPost = await request(app)
+      .post("/api/v1/admin/auth/config")
+      .set("Origin", ORIGIN)
+      .send({});
+    assert.equal(configPost.status, 405);
   });
 
   it("serves direct admin status check without an Origin header", async () => {

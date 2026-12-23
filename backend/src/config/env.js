@@ -33,6 +33,24 @@ const envSchema = z.object({
       .max(256)
       .optional()
   ),
+  ADMIN_TOTP_SECRET: optionalTrimmedString(128),
+  SENTRY_DSN: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z
+      .string()
+      .trim()
+      .max(500)
+      .refine(
+        (value) => value.startsWith("https://") || value.startsWith("http://"),
+        "SENTRY_DSN must be a valid http(s) URL"
+      )
+      .optional()
+  ),
+  SENTRY_ENVIRONMENT: optionalTrimmedString(60),
+  SENTRY_TRACES_SAMPLE_RATE: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.coerce.number().min(0).max(1).default(0)
+  ),
   FRONTEND_ORIGIN: z
     .string()
     .trim()
@@ -82,5 +100,9 @@ export const env = Object.freeze({
   adminUsername: rawEnv.ADMIN_USERNAME || "",
   adminPasswordHash: rawEnv.ADMIN_PASSWORD_HASH || "",
   adminJwtSecret: rawEnv.ADMIN_JWT_SECRET || "",
+  adminTotpSecret: rawEnv.ADMIN_TOTP_SECRET || "",
+  sentryDsn: rawEnv.SENTRY_DSN || "",
+  sentryEnvironment: rawEnv.SENTRY_ENVIRONMENT || "",
+  sentryTracesSampleRate: rawEnv.SENTRY_TRACES_SAMPLE_RATE,
   frontendOrigins: Object.freeze(parseOrigins(rawEnv.FRONTEND_ORIGIN)),
 });

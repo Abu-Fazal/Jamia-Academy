@@ -36,11 +36,7 @@ export function createCourseRepository({ CourseModel = Course } = {}) {
     async findPaginated({ skip = 0, limit = 20, search = "" } = {}) {
       const filter = buildSearchFilter(search);
       const [items, total] = await Promise.all([
-        CourseModel.find(filter)
-          .sort({ name: 1 })
-          .skip(skip)
-          .limit(limit)
-          .lean(),
+        CourseModel.find(filter).sort({ name: 1 }).skip(skip).limit(limit).lean(),
         CourseModel.countDocuments(filter),
       ]);
       return { items: Array.isArray(items) ? items : [], total: Number(total) || 0 };

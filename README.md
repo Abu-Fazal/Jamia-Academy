@@ -1,224 +1,251 @@
-<div align="center">
+# Jamia Academy
 
-# 🎓 JAMIA ACADEMY
+Production certificate verification, issuance, and administrative management system for Jamia Academy, Jamia Nagar, Delhi.
 
-### 🚀 Modern Skills, AI & Computer Training Institute — Jamia Nagar, Delhi
+The repository is split into two deployable applications:
 
-<br/>
+- `frontend/` - React and Vite public website, certificate verification experience, certificate rendering/export, and admin panel UI.
+- `backend/` - Express API on MongoDB Atlas for public verification, certificate issuance and revocation, master data management, audit logging, and operational maintenance.
 
-<p>
-  <a href="https://jamia-academy-product.vercel.app"><img src="https://img.shields.io/badge/Live%20Demo-Vercel-C45A3C?style=for-the-badge&logo=vercel&logoColor=white&labelColor=292A27" alt="Live Demo on Vercel" /></a>
-  <a href="https://jamiaacademy.in"><img src="https://img.shields.io/badge/Visit-jamiaacademy.in-C45A3C?style=for-the-badge&logo=hostinger&logoColor=white&labelColor=292A27" alt="Visit jamiaacademy.in" /></a>
-  <a href="https://github.com/Abu-Fazal/Jamia-Academy"><img src="https://img.shields.io/badge/GitHub-Repository-C45A3C?style=for-the-badge&logo=github&logoColor=white&labelColor=292A27" alt="GitHub Repository" /></a>
-</p>
+Operational procedures live in [docs/OPERATIONS_RUNBOOK.md](docs/OPERATIONS_RUNBOOK.md).
 
-<p>
-  <img src="https://img.shields.io/badge/React-19-C45A3C?style=flat-square&logo=react&logoColor=white&labelColor=292A27" alt="React 19" />
-  <img src="https://img.shields.io/badge/Vite-6-C45A3C?style=flat-square&logo=vite&logoColor=white&labelColor=292A27" alt="Vite 6" />
-  <img src="https://img.shields.io/badge/Tailwind%20CSS-4-C45A3C?style=flat-square&logo=tailwindcss&logoColor=white&labelColor=292A27" alt="Tailwind CSS 4" />
-  <img src="https://img.shields.io/badge/Framer%20Motion-C45A3C?style=flat-square&logo=framer&logoColor=white&labelColor=292A27" alt="Framer Motion" />
-</p>
+## Current Capabilities
 
-<p>
-  <img src="https://img.shields.io/badge/Node.js-20+-C45A3C?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=292A27" alt="Node.js 20+" />
-  <img src="https://img.shields.io/badge/Express-4-C45A3C?style=flat-square&logo=express&logoColor=white&labelColor=292A27" alt="Express 4" />
-  <img src="https://img.shields.io/badge/MongoDB-Atlas-C45A3C?style=flat-square&logo=mongodb&logoColor=white&labelColor=292A27" alt="MongoDB Atlas" />
-  <img src="https://img.shields.io/badge/Mongoose-8-C45A3C?style=flat-square&logo=mongoose&logoColor=white&labelColor=292A27" alt="Mongoose 8" />
-</p>
+### Public certificate verification
 
-</div>
+- Form verification by full name, father name, and course name. Validation normalization keeps existing extra-space, missing-space, and uppercase/lowercase behavior.
+- Canonical lookup order: `certificate_students` + `certificates` first, with legacy `students` collection fallback only for "record found, certificate not issued" messaging.
+- Issued certificate verification renders the dynamic certificate with QR code, metadata, download, print, and "Check Another Certificate" actions.
+- Revoked certificates show a red `REVOKED` watermark and banner and block print and download.
+- Token links (`/certificate?token=...`) and shareable server-backed success links (`/certificate/success?certificateNo=...`) rehydrate certificate data from the API.
+- Certificate export supports PNG, JPG, SVG, PDF, and WEBP, plus A4 landscape printing.
+- Legacy student records without an issued certificate return a clear `CERTIFICATE_NOT_ISSUED` state instead of a blank printable certificate.
 
-<br />
+### Admin panel
 
----
+- `/admin` login with JWT session handling and optional TOTP two-factor authentication.
+- Course master, certificate student, and institute settings CRUD.
+- Certificate issue, list, preview, download, print, and revoke workflows.
+- Server-side pagination and search for certificates, students, courses, and audit logs.
+- Delete guards return `409` when certificates exist for a student or course.
+- Duplicate issued certificates for the same student and course are blocked by a service guard and unique partial index.
+- Append-only audit log records admin, role, action, entity, before/after values, IP address, user agent, and timestamp.
 
-## 🟢 Project Status
+### Backend reliability and operations
 
-| Area | Status |
-|---|---|
-| **Frontend** | Complete ✅ |
-| **Backend** | Complete ✅ |
-| **Database** | Connected ✅ |
-| **Full Stack Integration** | Working ✅ |
-| **Production Deployment** | Live on Vercel ✅ |
+- Persistent Mongo-backed rate-limit store with in-memory fallback.
+- Request ID propagation, structured Pino logging, Sentry error capture when configured, liveness/readiness health checks, and graceful shutdown.
+- Global `Cache-Control: no-store` for API responses.
+- Helmet security headers and CSP, strict CORS allowlists for public and admin API routes, 10 KB JSON body limit, Zod validation, and Mongoose `sanitizeFilter`.
+- JSONL.gz backup and restore CLIs with SHA-256 manifest verification. Backup defaults to dry-run. Restore defaults to verification only, never deletes documents, and only overwrites by `_id` when explicitly requested.
+- Read-only data integrity audit, additive index sync, legacy student migration, identity-key backfill, and semantic bulk CSV import CLIs.
+- Deployment verification CLI for rendering status, health, security headers, public courses, and admin status.
+- Frontend PWA and Vercel security headers/CSP, optional Sentry browser error tracking, and Vitest test suite.
 
-**Jamia Academy is now a complete MERN stack application.**
-The frontend, backend, and database are fully connected and running properly in production. Certificate verification works end to end on the live website.
-
----
-
-## 📸 Project Preview
-
-> A quick look at the actual pages — homepage, courses, about, and gallery.
-
-<table>
-<tr>
-<td width="50%">
-
-**🏠 Home**
-![Jamia Academy Homepage](./frontend/src/assets/images/readme/home.png)
-
-</td>
-<td width="50%">
-
-**📚 Courses**
-![Jamia Academy Courses Page](./frontend/src/assets/images/readme/course.png)
-
-</td>
-</tr>
-<tr>
-<td width="50%">
-
-**ℹ️ About**
-![Jamia Academy About Page](./frontend/src/assets/images/readme/about.png)
-
-</td>
-<td width="50%">
-
-**🖼️ Gallery**
-![Jamia Academy Gallery Page](./frontend/src/assets/images/readme/gallery.png)
-
-</td>
-</tr>
-</table>
-
----
-
-## 🚢 Deployment
-
-The full stack is deployed on **Vercel** as two separate projects, with **MongoDB Atlas** as the production database.
-
-| Layer | Platform | Live URL |
-|---|---|---|
-| **Frontend** | Vercel | [jamia-academy-product.vercel.app](https://jamia-academy-product.vercel.app) |
-| **Backend API** | Vercel | [jamia-academy-backend.vercel.app](https://jamia-academy-backend.vercel.app) |
-| **Database** | MongoDB Atlas | `jamia_academy` → `students` |
-
-The production domain, **[jamiaacademy.in](https://jamiaacademy.in)**, is registered and managed through Hostinger and points to the Vercel frontend deployment.
-
-The frontend `vercel.json` rewrite rule routes all paths to `index.html`, so client-side routing (React Router) keeps working on refresh and direct links. The backend `vercel.json` deploys the Express app as a serverless function.
-
----
-
-## 📖 Project Overview
-
-**Jamia Academy** is the website and certificate verification system for an offline, hands-on training institute in **Jamia Nagar, Okhla, Delhi** — run by PhD alumni and built around modern, practical skills rather than just theory.
-
-The course list covers a lot of ground: **basic and advanced computer courses, Tally, Advanced Excel, graphic design, animation, web development, AI and computer science, and digital marketing** — and students aren't locked into picking just one. Someone can take Tally and Advanced Excel together in the same batch if that's what fits their goal. Every course is built to be practical and job-oriented — real hands-on projects, current AI tools worked into the curriculum where relevant, an industry-focused approach, and a certificate once the course is completed. The institute's accreditations include **Government approval, ISO certification, Skill India, and MSME recognition**.
-
-> This repository is a **complete MERN stack project**. `frontend/` is the public-facing website visitors see and interact with, and `backend/` is the Node.js, Express, and MongoDB API that powers certificate verification. The frontend is built to load fast, look sharp on any screen from a small phone to a 4K monitor, and rank well in search, while still being animated enough to feel like a modern product rather than a plain brochure site.
-
----
-
-## 🏗️ Application Architecture
+## Architecture
 
 ```text
-┌──────────────────────────────┐
-│  Frontend (React + Vite)     │
-│  Vercel                      │
-│  /certificate form           │
-└──────────────┬───────────────┘
-               │ HTTPS JSON
-               │ POST /api/v1/certificates/verify
-               ▼
-┌──────────────────────────────┐
-│  Backend (Node + Express)    │
-│  Vercel Serverless Function  │
-│  Validation → Service → Repo │
-└──────────────┬───────────────┘
-               │ Mongoose (read-only)
-               ▼
-┌──────────────────────────────┐
-│  MongoDB Atlas               │
-│  database: jamia_academy     │
-│  collection: students        │
-└──────────────────────────────┘
+Browser (React + Vite + PWA + Vercel)
+  |  HTTPS JSON
+  v
+Express API (Node.js + Vercel Serverless)
+  |  Public routes: /api/v1/certificates
+  |  Admin routes:  /api/v1/admin (JWT + optional TOTP)
+  v
+MongoDB Atlas (jamia_academy)
+  - courses
+  - certificate_students
+  - certificates
+  - certificateCounters
+  - instituteSettings
+  - audit_logs
+  - rate_limit_hits
+  - students (legacy read-only fallback)
 ```
 
-The backend is **strictly read-only**. It validates the student details, queries the `students` collection, and returns the verification result. No write, update, or delete operation is exposed.
+Certificate numbers use `{prefix}{courseCode}/{YY}{6-digit sequence}` (for example `JAADFA/26102301`) with an atomic counter per course code and year. Issued/revoked certificates keep student and course snapshots, so public verification does not depend on current master-data values.
 
----
+## Tech Stack
 
-## ✨ Features
+| Layer | Stack |
+|---|---|
+| Public frontend | React 19, React Router 7, Vite 6, Tailwind CSS 4, Motion, GSAP, Lenis |
+| Certificate export | Custom SVG template, QRCode, jsPDF, html2canvas |
+| Frontend quality | ESLint 9, Vitest 4, Testing Library, jsdom |
+| Backend runtime | Node.js >= 20.19.0, Express 4, ES modules |
+| Database | MongoDB Atlas, Mongoose 9 |
+| Validation and security | Zod 4, Helmet, CORS allowlists, express-rate-limit, jsonwebtoken, scrypt, TOTP, optional Sentry |
+| Logging | Pino and pino-http |
+| Deployment | Vercel backend and frontend projects, MongoDB Atlas |
+| CI | GitHub Actions workflow in `.github/workflows/ci.yml` |
 
-### 🎨 Frontend
+## Repository Layout
 
-- 🎬 **Fully animated, high-performance UI** — page transitions, scroll-triggered reveals, and hover interactions run on Framer Motion and GSAP without dragging down load times
-- 🎮 **Gaming-inspired course cards** — the course catalog uses an animated-border, gaming-style card treatment (glowing edges, level badges, hover motion) while staying clean and easy to read — it's meant to look bold, not busy
-- 🖼️ **Heavy-animation gallery page** — tabbed photo gallery (classroom / event / tour) with a fullscreen lightbox, built to feel smooth even with a large number of images
-- 🌊 **Buttery smooth scrolling** site-wide via Lenis, tied into the animation timing so scroll and motion stay in sync instead of fighting each other
-- 🔍 **SEO built in, not bolted on** — every page ships its own title, meta description, canonical tag, Open Graph/Twitter cards, and JSON-LD structured data, aimed at a 95+ SEO score
-- 📱 **Fully responsive, 320px to 4K** — tested down to small phones and up through large desktop monitors, not just the usual mobile/tablet/desktop breakpoints
-- 🗂️ **Zero hardcoded content** — every course, testimonial, FAQ, and gallery image is pulled from a dedicated `data/` file per feature and rendered through a map/loop, so updating content never means touching component code
-- ⚡ **Optimized images everywhere** — lazy loading, async decoding, and priority hints so heavy image sections (gallery, course thumbnails) don't tank performance
-- 💬 **WhatsApp-based enrollment** — course details get turned into a pre-filled WhatsApp message, so a student can go from "interested" to "chatting with the institute" in one tap
-- 🎓 **Live certificate verification** — students enter their details on `/certificate` and the frontend calls the real backend API
-- 🔎 **Full-screen course picker** — the certificate form uses a searchable, keyboard-friendly, full-screen course dropdown with body scroll lock
+```text
+.
+|-- backend/
+|   |-- scripts/                  # Maintenance, migration, backup, audit, deployment CLIs
+|   |-- src/
+|   |   |-- bootstrap/            # Express app, server, module registration
+|   |   |-- config/               # Environment, database, CORS, Sentry
+|   |   |-- features/certificate/ # Models, repositories, services, routes, validators, tests
+|   |   `-- shared/               # Middleware, errors, logger, rate-limit store
+|   |-- tests/                    # Integration and test setup
+|   |-- .env.example
+|   `-- package.json
+|-- frontend/
+|   |-- src/
+|   |   |-- app/                  # Router, providers, error boundary, smooth scroll
+|   |   |-- features/             # Admin, certificate, courses, about, contact, home, gallery
+|   |   |-- pages/                # Route-level components
+|   |   |-- shared/               # Shared components, hooks, SEO, utilities
+|   |   |-- config/               # Frontend integrations such as optional Sentry
+|   |   `-- test/                 # Vitest setup
+|   |-- .env.example
+|   `-- package.json
+|-- docs/
+|   `-- OPERATIONS_RUNBOOK.md
+|-- .github/workflows/ci.yml
+|-- AGENTS.md
+|-- memory.md
+|-- state.md
+`-- README.md
+```
 
-### 🛠️ Backend
+## Local Setup
 
-- 🔌 **Feature-based Express API** — clean separation of routes, controller, service, repository, validation, and model
-- ✅ **Strict request validation** — Zod schemas, case-insensitive and space-insensitive name and course matching
-- 🛡️ **Security hardening** — Helmet, CORS allowlist, `trust proxy`, 10 KB JSON body limit, and NoSQL operator key protection
-- 🚦 **Rate limiting** — request throttling on the verification endpoint
-- 📝 **Structured logging** — Pino and Pino HTTP with secret, header, and PII redaction
-- ❤️ **Health endpoint** — `GET /api/health` reports API and database status
-- ☁️ **Serverless ready** — MongoDB connection reuse across invocations, Vercel default export
-- 🧪 **Tested** — unit and integration tests with `node:test` and `supertest`
+### Prerequisites
 
----
+- Node.js 20.19 or newer (Node 22 recommended for CI parity)
+- npm
+- MongoDB Atlas connection string
 
-## 📄 Pages
+### Backend
 
-| Page | Route | What's there |
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
+
+Fill `backend/.env` from `.env.example`. Do not commit `.env`.
+
+Minimum local values:
+
+```env
+NODE_ENV=development
+PORT=5000
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/jamia_academy?retryWrites=true&w=majority
+FRONTEND_ORIGIN=http://localhost:5173,http://localhost:5174
+```
+
+Admin routes require:
+
+```env
+ADMIN_USERNAME=<admin-username>
+ADMIN_PASSWORD_HASH=scrypt$<salt-base64url>$<hash-base64url>
+ADMIN_JWT_SECRET=<random-secret-at-least-32-characters>
+```
+
+Optional variables:
+
+- `ADMIN_TOTP_SECRET`: base32 secret for six-digit TOTP login codes.
+- `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`: backend error tracking.
+- `VERIFY_BASE_URL`: default target for the deployment verification CLI.
+
+Start the backend:
+
+```bash
+npm run dev
+```
+
+Health check: `http://localhost:5000/api/health`.
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+cp .env.example .env
+```
+
+Set `VITE_API_BASE_URL` (for example `http://localhost:5000`) and optionally EmailJS variables used by the contact form:
+
+```env
+VITE_API_BASE_URL=http://localhost:5000
+VITE_SERVICE_ID=your_emailjs_service_id
+VITE_TEMPLATE_ID=your_emailjs_template_id
+VITE_PUBLIC_KEY=your_emailjs_public_key
+```
+
+Optional Sentry browser tracking:
+
+```env
+VITE_SENTRY_DSN=
+VITE_SENTRY_ENVIRONMENT=development
+VITE_SENTRY_TRACES_SAMPLE_RATE=0
+```
+
+Start the frontend:
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:5173`. Public verification is at `/certificate`; admin login is at `/admin`.
+
+## Environment Variables
+
+### Backend
+
+| Variable | Required | Notes |
 |---|---|---|
-| **🏠 Home** | `/` | The first impression — hero, accreditations, feature highlights, testimonials, "Why Choose Us," an FAQ, and a preview of the course gallery |
-| **ℹ️ About** | `/about` | The institute's story — founders, co-founder, vision & mission, values, stats, faculty, and a timeline of how it got here |
-| **📚 Courses** | `/course` | The full catalog — every course with its duration, level, modules, and a direct WhatsApp enroll button |
-| **🖼️ Gallery** | `/gallery` | Photos from real classrooms, events, and tours, sorted into tabs with a fullscreen lightbox |
-| **📞 Contact** | `/contact` | Contact form, social links, location map, and reasons to actually reach out |
-| **🎓 Certificate** | `/certificate` | Live certificate verification — student details are checked against the MongoDB Atlas `students` collection |
-| **🔐 Admin Panel Login** | `/login` (noindex) | Login screen for the institute's admin — not a student login |
+| `NODE_ENV` | No | `development`, `test`, or `production`; default `development` |
+| `PORT` | No | Local server port; default `5000` |
+| `MONGODB_URI` | Yes | MongoDB Atlas connection string for `jamia_academy` |
+| `FRONTEND_ORIGIN` | Recommended | Comma-separated allowed browser origins; defaults include localhost and Jamia Academy domains |
+| `ADMIN_USERNAME` | Admin routes | Admin login username |
+| `ADMIN_PASSWORD_HASH` | Admin routes | `scrypt$<saltBase64url>$<hashBase64url>` format |
+| `ADMIN_JWT_SECRET` | Admin routes | At least 32 characters |
+| `ADMIN_TOTP_SECRET` | Optional | Base32 secret; enables the authenticator code requirement |
+| `SENTRY_DSN` | Optional | HTTP(S) Sentry DSN; error reporting is disabled when empty |
+| `SENTRY_ENVIRONMENT` | Optional | Sentry environment label |
+| `SENTRY_TRACES_SAMPLE_RATE` | Optional | Number from `0` to `1`; default `0` |
+| `VERIFY_BASE_URL` | Optional | Default API URL for `npm run verify:deployment` |
+| `VERIFY_ORIGIN` | Optional | Allowed browser origin sent by deployment verification; defaults to first `FRONTEND_ORIGIN` entry |
 
----
+### Frontend
 
-## 🔌 API Reference
+| Variable | Required | Notes |
+|---|---|---|
+| `VITE_API_BASE_URL` | Yes | Backend base URL without trailing slash |
+| `VITE_SERVICE_ID`, `VITE_TEMPLATE_ID`, `VITE_PUBLIC_KEY` | Contact form only | EmailJS public configuration |
+| `VITE_SENTRY_DSN` | Optional | Sentry browser DSN; disabled when empty |
+| `VITE_SENTRY_ENVIRONMENT` | Optional | Sentry environment label |
+| `VITE_SENTRY_TRACES_SAMPLE_RATE` | Optional | Number from `0` to `1`; default `0` |
 
-Base URL (production): `https://jamia-academy-backend.vercel.app`
+All `VITE_` values are compiled into the browser bundle. Never place secrets in frontend environment variables.
 
-### `GET /`
+## API Overview
 
-Returns the API running status.
+Base URL in production is the deployed backend project. All API responses use JSON and include `Cache-Control: no-store`.
 
-```json
-{
-  "success": true,
-  "message": "Jamia Academy Certificate Verification API is running"
-}
-```
+### Public and status routes
 
-### `GET /api/health`
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/` | API running status |
+| `GET` | `/api/health` | API, database connection, latency, and uptime summary |
+| `GET` | `/api/health/live` | Liveness probe with request ID |
+| `GET` | `/api/health/ready` | Readiness probe; returns `503` when database is unavailable |
+| `GET` | `/api/v1/admin` | Admin API base status (no authentication data) |
+| `GET` | `/api/v1/admin/auth/config` | Public admin auth capability, currently `{ totpRequired }` |
+| `GET` | `/api/v1/certificates/courses` | Public active course list for verification dropdown |
+| `POST` | `/api/v1/certificates/verify` | Verify certificate by student identity and course |
+| `GET` | `/api/v1/certificates/token/:token` | Public token certificate lookup |
+| `GET` | `/api/v1/certificates/number/:certificateNo` | Public certificate number lookup for shareable success URLs |
 
-Returns API health and database connection state.
-
-```json
-{
-  "success": true,
-  "status": "ok",
-  "database": {
-    "connected": true,
-    "readyState": 1
-  }
-}
-```
-
-> On Vercel the database connects lazily on the first request, so `connected` may be `false` immediately after a cold start. This is expected serverless behavior.
-
-### `POST /api/v1/certificates/verify`
-
-Verifies a student certificate record.
-
-**Request body**
+`POST /api/v1/certificates/verify` body:
 
 ```json
 {
@@ -228,493 +255,116 @@ Verifies a student certificate record.
 }
 ```
 
-> `fullName`, `fatherName`, and `courseName` are required. The schema is strict, so unknown fields are rejected.
+The schema is strict and rejects unknown fields. Matching is case-insensitive and ignores missing or extra spaces. Issued and revoked certificates return public certificate DTOs without internal IDs, verify tokens, or revocation reasons. Authenticated verification requests require an allowlisted `Origin` header.
 
-**Success — `200 OK`**
+### Admin routes
 
-```json
-{
-  "success": true,
-  "message": "Congratulations, Student Full Name! You have successfully completed the Course Name course at Jamia Academy.",
-  "data": {
-    "fullName": "Student Full Name",
-    "courseName": "Course Name"
-  }
-}
-```
+Admin routes require `Authorization: Bearer <token>` except login and auth config.
 
-**Not found — `404`**
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/api/v1/admin/auth/login` | Exchange username, password, optional `totp` for an 8-hour JWT |
+| `GET` | `/api/v1/admin/audit-logs` | Paginated/searchable append-only audit logs |
+| `GET`, `POST` | `/api/v1/admin/courses` | List or create courses |
+| `GET`, `PATCH`, `DELETE` | `/api/v1/admin/courses/:id` | Read, update, or delete a course (blocked when certificates exist) |
+| `GET`, `POST` | `/api/v1/admin/students` | List or create certificate students |
+| `GET`, `PATCH`, `DELETE` | `/api/v1/admin/students/:id` | Read, update, or delete a student (blocked when certificates exist) |
+| `GET`, `PUT` | `/api/v1/admin/settings` | Read or upsert institute settings |
+| `GET`, `POST` | `/api/v1/admin/certificates` | List or issue certificates |
+| `GET` | `/api/v1/admin/certificates/:id` | Read one certificate |
+| `POST` | `/api/v1/admin/certificates/:id/revoke` | Revoke an issued certificate |
 
-```json
-{
-  "success": false,
-  "message": "Record Not Found! Please verify your details and try again, or contact Jamia Academy for further assistance."
-}
-```
+Important conflict codes include `CERTIFICATE_ALREADY_ISSUED`, `CERTIFICATE_ALREADY_REVOKED`, `CERTIFICATE_NOT_ISSUED`, `STUDENT_HAS_CERTIFICATES`, and `COURSE_HAS_CERTIFICATES`. Server errors expose a request ID and hide internal details.
 
-**Other responses**
+## Scripts
 
-| Status | Meaning |
+### Backend
+
+| Command | Purpose |
 |---|---|
-| `400` | Invalid or missing request fields |
-| `405` | Method not allowed on this route |
-| `429` | Too many requests (rate limited) |
-| `500` | Unexpected server error |
+| `npm run dev` | Start API in watch mode |
+| `npm start` | Start API normally |
+| `npm test` | Run unit and integration tests with `NODE_ENV=test` |
+| `npm run lint` | ESLint |
+| `npm run format` / `npm run format:check` | Prettier write / check |
+| `npm run db:sync-indexes` | Additive index creation for all certificate models |
+| `npm run db:check-setup` | Check admin auth config, database, indexes, settings, and legacy collection |
+| `npm run db:audit-data` | Read-only data integrity audit |
+| `npm run db:backup -- [--output <dir>] [--apply]` | Dry-run by default; `--apply` writes JSONL.gz backup and SHA-256 manifest |
+| `npm run db:restore -- --input <dir> [--apply] [--overwrite]` | Verify backup by default; `--apply` inserts missing documents; never deletes |
+| `npm run db:migrate-legacy-students [-- --apply]` | Legacy `students` to `certificate_students` migration |
+| `npm run db:backfill-identity [-- --apply]` | Backfill indexed identity keys on certificate students |
+| `npm run db:import-certificates -- --file <csv> [--apply]` | Semantic bulk CSV import; transactional on apply |
+| `npm run verify:deployment -- --url <api-base-url> [--origin <allowed-origin>]` | Verify live deployment endpoints and security headers; origin defaults to first `FRONTEND_ORIGIN` entry |
 
----
+### Frontend
 
-## 🎨 Design & UI
-
-Nothing here is copied from another website. A few sites were looked at for general inspiration — the way any designer browses around before starting — but the actual layout, typography pairing, and every color value in this project came out of a lot of manual trial and error, not a template or an AI color-generator.
-
-The color palette especially took a while to lock in. It went through several rounds — pick a shade, apply it across a few components, look at it next to the other colors, decide it's slightly off, adjust the value, apply again — repeated until the terracotta-and-charcoal combo actually felt right together instead of just "fine."
-
-Typography went through the same back-and-forth — trying a few pairings before settling on **Poppins** *(self-hosted, weights 300–700 including italics)* as the one that read well at both hero-heading size and small body text without feeling generic.
-
-On top of that base, the UI is built with `class-variance-authority` and `tailwind-merge` for consistent variants, and `lucide-react` / `react-icons` for iconography. The course section leans into a gaming-inspired look — animated borders, level badges, glowing hover states — while the rest of the site stays calmer and more readable, so the "gamified" feel adds personality without hurting usability.
-
----
-
-## 📱 Responsive Design
-
-Built **mobile-first** and tested across the full range — small phones around 320px wide, tablets, laptops, and large 4K desktop monitors — using Tailwind's responsive utilities (`sm:`, `md:`, `lg:`, `2xl:`, etc.) plus dedicated `useMediaQuery` and `useIsMobile` hooks for behavior that needs to branch in JavaScript instead of CSS alone.
-
----
-
-## 🛠️ Tech Stack
-
-### ⚛️ Frontend
-- React 19
-- React Router DOM 7
-- Vite 6
-- Tailwind CSS 4 (`@tailwindcss/vite`)
-
-### 🧩 UI & Components
-- `@base-ui/react`
-- `class-variance-authority`, `clsx`, `tailwind-merge`
-- `lucide-react`, `react-icons`
-
-### 🎞️ Animation
-- **Framer Motion** / `motion`
-- GSAP
-- Lenis (smooth scroll)
-- `tw-animate-css`
-- `react-intersection-observer`
-
-### 🗃️ Data & Utilities
-- `fuse.js` (fuzzy search)
-- `react-countup`
-
-### 🔍 SEO
-- `react-helmet-async`
-
-### 🟢 Backend
-- Node.js 20+
-- Express 4
-- Node.js ES Modules (`"type": "module"`)
-- MongoDB Atlas + Mongoose 8
-- Zod (request validation)
-- Helmet (security headers)
-- CORS (origin allowlist)
-- `express-rate-limit` (request throttling)
-- `pino` + `pino-http` (structured logging)
-- `dotenv` (local environment loading)
-
-### 🧪 Testing
-- `node:test`
-- `supertest`
-- MongoDB test database support
-
-### 🧰 Tooling
-- Git and GitHub
-- ESLint 9 (flat config, frontend and backend)
-- Prettier (backend)
-- TypeScript type definitions for React (`@types/react`, `@types/react-dom`)
-- npm
-
-### ☁️ Hosting & Deployment
-- Vercel (frontend and backend)
-- MongoDB Atlas (database)
-- Hostinger (domain — jamiaacademy.in)
-
----
-
-## 📂 Project Structure
-
-The project is a monorepo with three clearly separated parts: the `frontend/` React application, the `backend/` Express API, and the shared `.agents/` workspace rules.
-
-```text
-Jamia-Academy/
-├── frontend/                      # React + Vite client
-├── backend/                       # Node.js + Express + MongoDB API
-├── .agents/                       # Shared agent rules, skills, scripts, hooks
-├── AGENTS.md                      # Workspace instructions for all AI agents
-├── CLAUDE.md                      # Claude wrapper for AGENTS.md
-├── GEMINI.md                      # Gemini wrapper for AGENTS.md
-├── memory.md                      # Long-term architecture and decisions
-├── state.md                       # Live roadmap, work reports, next step
-└── README.md
-```
-
-### Frontend Structure
-
-This project follows a feature-based folder structure — instead of grouping files by type (all components in one giant folder, all hooks in another), everything related to one feature lives together: its components, its data, its hooks, and its motion/animation variants all sit inside that feature's own folder. Opening `features/courses/` gives you the entire courses feature in one place — nothing scattered across the codebase to go hunting for.
-
-This pays off in a few real ways: a new page or feature can be added without touching unrelated code, content updates only ever happen inside a feature's `data/` folder (never inside a component), and anyone jumping into the codebase for the first time can understand what a feature does just by opening its folder — no need to trace imports across the whole `src/`.
-
-```text
-frontend/
-├── public/                    # favicon, robots.txt, sitemap.xml, manifest
-└── src/
-    ├── app/                    # app shell — routing, providers, page transitions, intro loader
-    ├── assets/                 # fonts (Poppins, Geist, Inter, Orbitron), icons
-    ├── features/               # 👉 one folder per feature — each with its own components/, data/, hooks/, motion/
-    │   ├── about/
-    │   ├── auth/               # admin panel login
-    │   ├── certificate/
-    │   ├── contact/
-    │   ├── courses/
-    │   ├── gallery/
-    │   ├── home/
-    │   └── not-found/
-    ├── pages/                  # thin route-level components — wire a feature to a URL
-    │   ├── HomePage.jsx
-    │   ├── AboutPage.jsx
-    │   ├── CoursesPage.jsx
-    │   ├── GalleryPage.jsx
-    │   ├── ContactPage.jsx
-    │   ├── CertificatePage.jsx
-    │   └── LoginPage.jsx
-    ├── shared/                 # reused across features
-    │   ├── components/         # Navbar, Footer, Layout
-    │   ├── constants/          # breakpoints, colors, routes, typography
-    │   ├── hooks/              # useMediaQuery, useLenisScroll, useParallax...
-    │   ├── motion/             # shared animation variants
-    │   ├── seo/                # SEO.jsx, OrganizationSchema.jsx
-    │   └── utils/              # whatsapp.js, validation.js, image.js...
-    └── style/
-        └── global.css          # design tokens, fonts, Tailwind theme
-```
-
-### Backend Structure
-
-The backend is also feature-based. `src/features/certificate/` owns everything about certificate verification, while `src/config/` and `src/shared/` hold cross-cutting concerns.
-
-```text
-backend/
-├── .env.example                # Environment variable template
-├── eslint.config.js            # ESLint flat config
-├── .prettierrc                 # Prettier config
-├── package.json
-├── vercel.json                 # Vercel serverless configuration
-├── src/
-│   ├── index.js                # App entry — local server start + Vercel default export
-│   ├── bootstrap/
-│   │   ├── app.js              # Express app setup (Helmet, CORS, JSON limit)
-│   │   ├── server.js           # Local server startup and shutdown
-│   │   └── register-modules.js # Registers `/`, `/api/health`, `/api/certificates`
-│   ├── config/
-│   │   ├── cors.js             # Origin allowlist handling
-│   │   ├── database.js         # Mongoose connection and health state
-│   │   └── env.js              # Zod-validated environment configuration
-│   ├── features/
-│   │   └── certificate/
-│   │       ├── certificate.constants.js
-│   │       ├── certificate.controller.js
-│   │       ├── certificate.repository.js
-│   │       ├── certificate.routes.js
-│   │       ├── certificate.service.js
-│   │       ├── certificate.validation.js
-│   │       ├── models/
-│   │       │   └── student.model.js
-│   │       ├── utils/
-│   │       │   ├── match-course.js
-│   │       │   └── normalize-student-data.js
-│   │       └── tests/
-│   │           ├── certificate.routes.test.js
-│   │           └── certificate.service.test.js
-│   └── shared/
-│       ├── constants/
-│       │   └── http-status.js
-│       ├── errors/
-│       │   └── app-error.js
-│       ├── middleware/
-│       │   ├── error.middleware.js
-│       │   ├── not-found.middleware.js
-│       │   └── rate-limit.middleware.js
-│       └── utils/
-│           ├── async-handler.js
-│           └── logger.js
-└── tests/
-    ├── integration/
-    │   └── certificate-verification.test.js
-    └── setup/
-        └── test-database.js
-```
-
----
-
-## 🚀 Performance & SEO
-
-### ⚡ Performance
-- Route-level code splitting via `React.lazy` + `Suspense` on every page
-- Lazy-loaded images with async decoding and priority hints (`getImageProps` helper) — important given how image-heavy the gallery and course sections are
-- Section-level lazy loading for heavier below-the-fold components (e.g. `FacultyGrid`, `WhyChooseUs`, `TimelineSection` on the About page)
-- Reduced-motion detection so animation scales back for users who prefer it
-- Backend keeps responses small and uses serverless connection reuse to avoid cold-start cost on every request
-
-### 🔍 SEO
-- Per-page `<title>`, meta description, and canonical URL via `react-helmet-async`
-- Open Graph and Twitter Card tags on every public page
-- JSON-LD structured data — `EducationalOrganization` + `WebSite` schema site-wide, plus `Course`, `ContactPage`, and `WebPage` schema on their respective pages
-- `robots.txt` and `sitemap.xml` served from `public/`
-- `noindex` on the admin login page
-- Target: 95+ SEO score across core pages
-
----
-
-## ⚙️ Installation
-
-### 📋 Prerequisites
-
-| Requirement | Version |
+| Command | Purpose |
 |---|---|
-| Node.js | 20 or higher |
-| npm | Included with Node.js |
-| MongoDB Atlas account | For database access |
+| `npm run dev` | Start Vite development server |
+| `npm run build` | Production build with PWA assets |
+| `npm run preview` | Preview production build |
+| `npm run lint` | ESLint |
+| `npm test` | Run Vitest suite once |
+| `npm run test:watch` | Run Vitest in watch mode |
 
----
+## Data Model and Migration
 
-### 1️⃣ Clone the repository
+Primary collections:
 
-```bash
-git clone https://github.com/Abu-Fazal/Jamia-Academy.git
-cd Jamia-Academy
-```
+- `courses`: course master with unique code and case-insensitive unique name.
+- `certificate_students`: canonical student identity with normalized names and indexed identity keys.
+- `certificates`: issued or revoked certificate records with snapshots, verification token, and certificate number.
+- `certificateCounters`: atomic per course/year sequence counters.
+- `instituteSettings`: singleton settings document keyed by `institute`.
+- `audit_logs`: append-only administrative action history.
+- `rate_limit_hits`: TTL-backed persistent rate-limit counters.
+- `students`: legacy read-only collection retained for fallback messaging.
 
-The repository has two separate applications. Install and run each one in its own terminal.
+Models use `autoIndex: false`. Run `npm run db:sync-indexes` during deployment or migration. Never drop existing indexes as part of an additive sync.
 
----
+Legacy migration and identity backfill default to read-only dry runs. Review output before re-running with `--apply`. Bulk CSV import requires an existing matched course and supports UTF-8 BOM, CRLF/LF, quoted fields, and escaped quotes. Apply mode uses a MongoDB transaction with rollback on failure.
 
-### 2️⃣ Backend Setup
+## Testing and Verification
+
+Backend test suite uses `node:test` and `supertest` with forced `NODE_ENV=test` and no real database connection by default. The live database test is skipped unless `TEST_MONGODB_URI` is provided.
 
 ```bash
 cd backend
-npm install
-```
-
-Create your local environment file from the template:
-
-```bash
-cp .env.example .env
-```
-
-On Windows PowerShell:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Open `backend/.env` and fill in your real values:
-
-```env
-NODE_ENV=development
-PORT=5000
-MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/jamia_academy?retryWrites=true&w=majority
-FRONTEND_ORIGIN=http://localhost:5173
-```
-
-Start the backend development server:
-
-```bash
-npm run dev
-```
-
-The API will be available at `http://localhost:5000`.
-
-Verify it is running:
-
-```bash
-curl http://localhost:5000/api/health
-```
-
----
-
-### 3️⃣ Frontend Setup
-
-Open a second terminal:
-
-```bash
-cd frontend
-npm install
-```
-
-Create `frontend/.env` for local development:
-
-```env
-VITE_API_BASE_URL=http://localhost:5000
-VITE_SERVICE_ID=your_emailjs_service_id
-VITE_TEMPLATE_ID=your_emailjs_template_id
-VITE_PUBLIC_KEY=your_emailjs_public_key
-```
-
-Start the frontend development server:
-
-```bash
-npm run dev
-```
-
-The website will be available at `http://localhost:5173`.
-
-> `VITE_` variables are public and are baked into the build at build time. Never put secrets such as `MONGODB_URI` in the frontend.
->
-> The EmailJS variables power the contact form. If you only want to test certificate verification, `VITE_API_BASE_URL` alone is enough.
-
----
-
-### 4️⃣ Run the Full Stack
-
-| Terminal | Directory | Command | URL |
-|---|---|---|---|
-| 1 | `backend/` | `npm run dev` | `http://localhost:5000` |
-| 2 | `frontend/` | `npm run dev` | `http://localhost:5173` |
-
-Then open `http://localhost:5173/certificate` and test the verification form.
-
----
-
-## 🔐 Environment Variables
-
-### Backend (`backend/.env`)
-
-| Variable | Required | Description |
-|---|---|---|
-| `NODE_ENV` | Yes | `development`, `test`, or `production` |
-| `PORT` | No | Local server port, default `5000`. Not needed on Vercel |
-| `MONGODB_URI` | Yes | MongoDB Atlas connection string, required in production |
-| `FRONTEND_ORIGIN` | Yes | Comma-separated allowed frontend origins, no trailing slash |
-
-Production example:
-
-```env
-NODE_ENV=production
-MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/jamia_academy
-FRONTEND_ORIGIN=https://jamia-academy-product.vercel.app
-```
-
-### Frontend (`frontend/.env`)
-
-| Variable | Required | Description |
-|---|---|---|
-| `VITE_API_BASE_URL` | Yes | Backend base URL, no trailing slash |
-| `VITE_SERVICE_ID` | No | EmailJS service ID for the contact form |
-| `VITE_TEMPLATE_ID` | No | EmailJS template ID for the contact form |
-| `VITE_PUBLIC_KEY` | No | EmailJS public key for the contact form |
-
-Production example:
-
-```env
-VITE_API_BASE_URL=https://jamia-academy-backend.vercel.app
-VITE_SERVICE_ID=your_emailjs_service_id
-VITE_TEMPLATE_ID=your_emailjs_template_id
-VITE_PUBLIC_KEY=your_emailjs_public_key
-```
-
-> `VITE_` values are compiled into the frontend bundle, so they are public by design. Do not store secrets there.
-
----
-
-## 📜 Available Scripts
-
-### Frontend (`frontend/`)
-
-| Script | Description |
-|---|---|
-| `npm run dev` | Start the Vite development server |
-| `npm run build` | Build the app for production |
-| `npm run preview` | Preview the production build locally |
-| `npm run lint` | Run ESLint across the frontend |
-
-### Backend (`backend/`)
-
-| Script | Description |
-|---|---|
-| `npm run dev` | Start the API with Node watch mode |
-| `npm start` | Start the API in normal mode |
-| `npm test` | Run unit and integration tests |
-| `npm run lint` | Run ESLint across the backend |
-| `npm run format` | Format backend files with Prettier |
-| `npm run format:check` | Check formatting without writing changes |
-
----
-
-## 🧪 Testing
-
-Run the backend test suite:
-
-```bash
-cd backend
+npm run lint
+npm run format:check
 npm test
 ```
 
-The suite covers validation, service logic, route behavior, and an integration flow. Tests run without a live database by default. To include the live database test, set `TEST_MONGODB_URI` in your environment before running.
+Frontend tests use Vitest, jsdom, Testing Library, and jest-dom. They cover validation normalization, certificate rendering/revoked blocking, CertificateCard verification flow, server-backed success page rehydration, admin API helpers, optional TOTP login UI, and audit log tab behavior.
 
----
+```bash
+cd frontend
+npm run lint
+npm test
+npm run build
+npm audit
+```
 
-## 🚢 Deployment Guide
+## Deployment
 
-The project uses **two Vercel projects** built from the same repository.
+The repository deploys as two Vercel projects from the same repository.
 
-### Backend Project
+| Project | Root Directory | Build | Required Environment |
+|---|---|---|---|
+| Backend | `backend` | `backend/vercel.json` | `NODE_ENV=production`, `MONGODB_URI`, `FRONTEND_ORIGIN`, admin auth variables |
+| Frontend | `frontend` | `npm run build` | `VITE_API_BASE_URL`, optional EmailJS and Sentry variables |
 
-| Setting | Value |
-|---|---|
-| Root Directory | `backend` |
-| Framework Preset | Other |
-| Build / Output | Handled by `backend/vercel.json` |
-| Environment | `NODE_ENV=production`, `MONGODB_URI`, `FRONTEND_ORIGIN` |
+Deployment checklist:
 
-### Frontend Project
+1. Run backend and frontend checks locally.
+2. Create a backup with `npm run db:backup -- --output <dir> --apply` (store outside the repository).
+3. Run `npm run db:sync-indexes`, `npm run db:check-setup`, and `npm run db:audit-data`.
+4. Deploy backend first, then frontend.
+5. Run `npm run verify:deployment -- --url <production-api-url>`.
 
-| Setting | Value |
-|---|---|
-| Root Directory | `frontend` |
-| Framework Preset | Vite |
-| Build Command | `npm run build` |
-| Output Directory | `dist` |
-| Environment | `VITE_API_BASE_URL`, `VITE_SERVICE_ID`, `VITE_TEMPLATE_ID`, `VITE_PUBLIC_KEY` |
+See [docs/OPERATIONS_RUNBOOK.md](docs/OPERATIONS_RUNBOOK.md) for backup, restore, incident response, TOTP setup, and rollback procedures.
 
-### Deployment Notes
-
-- `FRONTEND_ORIGIN` must exactly match the browser origin. Add every domain you use, separated by commas.
-- `MONGODB_URI` belongs only in the backend project.
-- `VITE_` values are baked into the build, so the frontend must be redeployed after changing them.
-- In MongoDB Atlas, allow Vercel network access. Because Vercel IPs change, `0.0.0.0/0` is the usual choice for serverless deployments.
-- After deployment, verify:
-  - `GET /` returns the running message
-  - `GET /api/health` returns `status: ok`
-  - `POST /api/v1/certificates/verify` returns `200` for a known student and `404` for an unknown student
-  - The frontend `/certificate` form sends its request to the backend URL with no CORS errors
-
----
-
-## 🔮 Future Improvements
-
-- 🔐 **Admin panel & dashboard** — the `/login` page is in place, and an admin panel is planned next so the institute can manage courses and website content without touching code.
-- 📄 **Certificate PDF viewing and download** — verification is live today; the next step is letting a verified student view and download the certificate document.
-- 🖼️ Expanding the gallery and course content as new batches and events come in.
-- 📊 Verification activity insights for the institute.
-
----
-
-## 👤 Author
-
-**Abu Fazal**
-
-[![GitHub](https://img.shields.io/badge/GitHub-Abu--Fazal-292A27?style=flat-square&logo=github&logoColor=white)](https://github.com/Abu-Fazal)
-
----
-
-## 📄 License
+## License
 
 No license file is currently included in this repository. All rights reserved unless a license is added.

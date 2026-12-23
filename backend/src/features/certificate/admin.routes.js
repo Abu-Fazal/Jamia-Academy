@@ -37,6 +37,11 @@ export function createAdminRouter({
   const router = Router();
 
   router
+    .route("/auth/config")
+    .get(asyncHandler(authController.getConfig.bind(authController)))
+    .all(methodNotAllowed(["GET"]));
+
+  router
     .route("/auth/login")
     .post(loginRateLimiter, asyncHandler(authController.login.bind(authController)))
     .all(methodNotAllowed(["POST"]));

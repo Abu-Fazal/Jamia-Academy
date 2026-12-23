@@ -34,7 +34,7 @@ const ValuesSection = () => {
   const prefersReducedMotion = usePrefersReducedMotion();
   const safeValues = safeArray(values);
 
-  const scopeRef = useGSAPAnimation((scope) => {
+  const scopeRef = useGSAPAnimation(() => {
     if (!sectionRef.current) return;
 
     if (prefersReducedMotion) {

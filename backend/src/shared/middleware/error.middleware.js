@@ -1,4 +1,5 @@
 import { ZodError } from "zod";
+import { captureServerException } from "../../config/sentry.js";
 import { HTTP_STATUS } from "../constants/http-status.js";
 import { AppError } from "../errors/app-error.js";
 import { logger } from "../utils/logger.js";
@@ -10,7 +11,7 @@ function formatZodIssues(zodError) {
   }));
 }
 
-export function errorMiddleware(err, _req, res, _next) {
+export function errorMiddleware(err, req, res, _next) {
   if (err instanceof ZodError) {
     res.status(HTTP_STATUS.BAD_REQUEST).json({
       success: false,
@@ -49,9 +50,18 @@ export function errorMiddleware(err, _req, res, _next) {
         errName: err?.name || "Error",
         errMessage: err?.message || "Unexpected error",
         statusCode,
+        requestId: req?.requestId,
+        method: req?.method,
+        route: req?.originalUrl,
       },
       "Unhandled server error"
     );
+    captureServerException(err, {
+      requestId: req?.requestId,
+      route: req?.originalUrl,
+      method: req?.method,
+      statusCode,
+    });
   }
 
   const isOperationalAppError = err instanceof AppError && err.isOperational === true;
@@ -64,6 +74,10 @@ export function errorMiddleware(err, _req, res, _next) {
         ? "Unable to verify certificate right now. Please try again later."
         : err.message || "Request failed",
   };
+
+  if (isServerError && req?.requestId) {
+    payload.requestId = req.requestId;
+  }
 
   if (!isServerError && err?.details) {
     payload.errors = err.details;

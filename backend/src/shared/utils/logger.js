@@ -25,11 +25,15 @@ export function createHttpLogger() {
   return pinoHttp({
     logger,
     autoLogging: !env.isTest,
+    customProps(req) {
+      return { requestId: req.requestId };
+    },
     serializers: {
       req(req) {
         return {
           method: req.method,
           url: req.url,
+          requestId: req.requestId,
         };
       },
       res(res) {

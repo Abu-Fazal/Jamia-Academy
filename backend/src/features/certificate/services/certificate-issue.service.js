@@ -116,8 +116,10 @@ export function createCertificateIssueService({
         const courseId = course._id ?? input.courseId;
 
         if (typeof certificateRepository.findIssuedByStudentAndCourse === "function") {
-          const existingIssued =
-            await certificateRepository.findIssuedByStudentAndCourse(studentId, courseId);
+          const existingIssued = await certificateRepository.findIssuedByStudentAndCourse(
+            studentId,
+            courseId
+          );
           if (existingIssued) {
             throw certificateAlreadyIssuedError();
           }
