@@ -38,11 +38,7 @@ export function createCourseController({ service = createCourseService() } = {})
 
     async updateCourse(req, res) {
       const input = validateUpdateCourseInput(req.body);
-      const course = await service.updateCourse(
-        req.params.id,
-        input,
-        buildAuditContext(req)
-      );
+      const course = await service.updateCourse(req.params.id, input, buildAuditContext(req));
       res.status(HTTP_STATUS.OK).json({
         success: true,
         message: "Course updated successfully",

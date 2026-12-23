@@ -73,7 +73,7 @@ const StatsSection = () => {
   const prefersReducedMotion = usePrefersReducedMotion();
   const safeStats = safeArray(stats);
 
-  const scopeRef = useGSAPAnimation((scope) => {
+  const scopeRef = useGSAPAnimation(() => {
     if (!sectionRef.current) return;
 
     if (prefersReducedMotion) {

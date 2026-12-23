@@ -4,16 +4,12 @@ import { ctaVariants, textButtonVariants } from "../../motion/why-choose-us.moti
 import { Link } from "react-router-dom";
 
 const WhyChooseCTA = memo(({ data }) => {
-  const [isHovered, setIsHovered] = useState(false);
-  const [isClicked, setIsClicked] = useState(false);
   const [buttonKey, setButtonKey] = useState(0);
   const cardRef = useRef(null);
   const isInView = useInView(cardRef, { amount: 0.2 });
 
   const handleClick = () => {
-    setIsClicked(true);
     setTimeout(() => {
-      setIsClicked(false);
       setButtonKey((prev) => prev + 1);
     }, 600);
   };
@@ -120,8 +116,6 @@ const WhyChooseCTA = memo(({ data }) => {
           <Link  to="/course" className="block">
             <motion.button
               onClick={handleClick}
-              onHoverStart={() => setIsHovered(true)}
-              onHoverEnd={() => setIsHovered(false)}
               whileHover={{
                 y: -3,
                 scale: 1.02,

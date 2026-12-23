@@ -38,11 +38,7 @@ export function createStudentController({ service = createStudentService() } = {
 
     async updateStudent(req, res) {
       const input = validateUpdateStudentInput(req.body);
-      const student = await service.updateStudent(
-        req.params.id,
-        input,
-        buildAuditContext(req)
-      );
+      const student = await service.updateStudent(req.params.id, input, buildAuditContext(req));
       res.status(HTTP_STATUS.OK).json({
         success: true,
         message: "Student updated successfully",

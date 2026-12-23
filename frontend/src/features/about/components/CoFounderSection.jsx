@@ -34,7 +34,7 @@ const CoFounderSection = () => {
   const safeQualifications = Array.isArray(coFounder?.qualifications) ? coFounder.qualifications : [];
   const messageData = coFounder?.note || {};
 
-  const scopeRef = useGSAPAnimation((scope) => {
+  const scopeRef = useGSAPAnimation(() => {
     if (!sectionRef.current) return;
 
     if (prefersReducedMotion) {

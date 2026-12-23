@@ -136,10 +136,23 @@ async function adminRequest(path, { method = "GET", body, token, signal } = {}) 
   return payload?.data ?? {};
 }
 
-export async function loginAdmin({ username, password }, signal) {
+export async function getAdminAuthConfig(signal) {
+  const data = await adminRequest("/auth/config", { signal });
+  return {
+    totpRequired: data?.totpRequired === true,
+  };
+}
+
+export async function loginAdmin({ username, password, totp }, signal) {
+  const body = { username, password };
+  const normalizedTotp = typeof totp === "string" ? totp.trim() : "";
+  if (normalizedTotp) {
+    body.totp = normalizedTotp;
+  }
+
   const data = await adminRequest("/auth/login", {
     method: "POST",
-    body: { username, password },
+    body,
     signal,
   });
   return {
@@ -284,6 +297,14 @@ export async function listAdminCertificates(token, params = {}, signal) {
     signal,
   });
   return toListResponse(data, "certificates");
+}
+
+export async function listAdminAuditLogs(token, params = {}, signal) {
+  const data = await adminRequest(`/audit-logs${buildQueryString(params)}`, {
+    token,
+    signal,
+  });
+  return toListResponse(data, "logs");
 }
 
 export async function issueAdminCertificate(token, input, signal) {

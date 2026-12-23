@@ -83,9 +83,11 @@ export function createCertificateManagementService({
               return true;
             }
             const needle = search.toLowerCase();
-            return [certificate?.certificateNo, certificate?.fullNameSnapshot, certificate?.courseNameSnapshot].some(
-              (value) => typeof value === "string" && value.toLowerCase().includes(needle)
-            );
+            return [
+              certificate?.certificateNo,
+              certificate?.fullNameSnapshot,
+              certificate?.courseNameSnapshot,
+            ].some((value) => typeof value === "string" && value.toLowerCase().includes(needle));
           });
           total = filtered.length;
           items = filtered.slice(skip, skip + limit);

@@ -3,6 +3,7 @@ import {
   FiAlertTriangle,
   FiAward,
   FiBookOpen,
+  FiFileText,
   FiLayers,
   FiLogOut,
   FiRefreshCw,
@@ -11,6 +12,7 @@ import {
 } from "react-icons/fi";
 import { LoadingSpinner } from "../../certificate/components/LoadingSpinner";
 import {
+  listAdminAuditLogs,
   listAdminCertificates,
   listAdminCourses,
   listAdminStudents,
@@ -24,6 +26,7 @@ import {
   getErrorMessage,
 } from "../utils/adminDashboard.utils";
 import { usePaginatedResource } from "../hooks/usePaginatedResource";
+import { AdminAuditLogsTab } from "./tabs/AdminAuditLogsTab";
 import { AdminCertificatesTab } from "./tabs/AdminCertificatesTab";
 import { AdminCoursesTab } from "./tabs/AdminCoursesTab";
 import { AdminIssueTab } from "./tabs/AdminIssueTab";
@@ -128,6 +131,13 @@ export function AdminDashboard({ token, onLogout, onSessionExpired }) {
     onError: handleApiError,
   });
 
+  const auditLogsResource = usePaginatedResource({
+    token,
+    fetcher: listAdminAuditLogs,
+    limit: DEFAULT_LIST_LIMIT,
+    onError: handleApiError,
+  });
+
   const reloadCertificates = certificatesResource.reload;
 
   const handleIssued = useCallback(
@@ -164,6 +174,11 @@ export function AdminDashboard({ token, onLogout, onSessionExpired }) {
       id: "students",
       label: `Students (${studentsResource.total})`,
       icon: FiUsers,
+    },
+    {
+      id: "audit",
+      label: `Audit Logs (${auditLogsResource.total})`,
+      icon: FiFileText,
     },
     { id: "settings", label: "Settings", icon: FiSettings },
   ];
@@ -307,6 +322,10 @@ export function AdminDashboard({ token, onLogout, onSessionExpired }) {
           onStatusFilterChange={setCertificateStatusFilter}
           onCertificateUpdated={handleCertificateUpdated}
         />
+      )}
+
+      {activeTab === "audit" && (
+        <AdminAuditLogsTab resource={auditLogsResource} />
       )}
     </section>
   );

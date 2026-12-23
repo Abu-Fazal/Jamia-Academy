@@ -35,7 +35,7 @@ const TimelineSection = () => {
     }
   };
 
-  const scopeRef = useGSAPAnimation((scope) => {
+  const scopeRef = useGSAPAnimation(() => {
     if (!sectionRef.current) return;
 
     if (prefersReducedMotion) {

@@ -6,8 +6,7 @@ import { motion } from "motion/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { LuImageOff } from "react-icons/lu";
-import { FaGraduationCap, FaFacebook, FaLinkedin, FaInstagram } from "react-icons/fa";
-import { FaSquareXTwitter } from "react-icons/fa6";
+import { FaGraduationCap } from "react-icons/fa";
 
 import useGSAPAnimation from "../../../shared/hooks/useGSAPAnimation";
 import usePrefersReducedMotion from "../../../shared/hooks/usePrefersReducedMotion";
@@ -20,13 +19,6 @@ import { gsapEase } from "../../../shared/motion/config";
 import ProtectedContent from "../../../shared/components/protectedContent/ProtectedContent";
 
 gsap.registerPlugin(ScrollTrigger);
-
-const socialIconMap = {
-  linkedin: FaLinkedin,
-  twitter: FaSquareXTwitter,
-  facebook: FaFacebook,
-  instagram: FaInstagram,
-};
 
 const FounderSection = () => {
   const sectionRef = useRef(null);
@@ -43,11 +35,8 @@ const FounderSection = () => {
   const [imageError, setImageError] = useState(false);
 
   const safeQualifications = Array.isArray(founder?.qualifications) ? founder.qualifications : [];
-  const socialEntries = founder?.social
-    ? Object.entries(founder.social).filter(([, url]) => Boolean(url))
-    : [];
 
-  const scopeRef = useGSAPAnimation((scope) => {
+  const scopeRef = useGSAPAnimation(() => {
     if (!sectionRef.current) return;
 
     if (prefersReducedMotion) {

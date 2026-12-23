@@ -98,6 +98,7 @@ function Navbar() {
 
     const SCROLL_THRESHOLD = 10;
     const HIDE_AFTER = 80;
+    const navNode = navRef.current;
 
     const showNavbar = () => {
       if (navbarVisible.current) return;
@@ -167,7 +168,7 @@ function Navbar() {
     return () => {
       window.removeEventListener("scroll", handleScroll);
 
-      gsap.killTweensOf(navRef.current);
+      gsap.killTweensOf(navNode);
     };
   }, [isDesktop]);
 

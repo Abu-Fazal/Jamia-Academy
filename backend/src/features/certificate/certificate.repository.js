@@ -25,10 +25,7 @@ const PUBLIC_PROJECTION = {
 
 import { escapeSearchRegex, normalizeSearchText } from "./utils/pagination.js";
 
-const allowedCertificateStatuses = new Set([
-  CERTIFICATE_STATUS.ISSUED,
-  CERTIFICATE_STATUS.REVOKED,
-]);
+const allowedCertificateStatuses = new Set([CERTIFICATE_STATUS.ISSUED, CERTIFICATE_STATUS.REVOKED]);
 
 function buildCertificateSearchFilter({ search = "", status = "" } = {}) {
   const filter = {};

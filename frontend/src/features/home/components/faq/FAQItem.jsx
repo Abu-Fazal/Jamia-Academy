@@ -21,7 +21,7 @@ const answerVariant = {
   exit: { height: 0, opacity: 0, y: -6, transition: { height: { duration: 0.3, ease: [0.4, 0, 0.2, 1] }, opacity: { duration: 0.25, ease: "easeIn" } } },
 };
 
-export const cardVariant = {
+const cardVariant = {
   hidden: { opacity: 0, y: 40, scale: 0.98 },
   visible: (index) => ({
     opacity: 1,

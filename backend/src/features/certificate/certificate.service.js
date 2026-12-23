@@ -17,9 +17,7 @@ import {
 
 function doesIdentityMatch(student, normalized) {
   const dbFull = normalizeIdentityKey(student.normalizedFullName || student.fullName || "");
-  const dbFather = normalizeIdentityKey(
-    student.normalizedFatherName || student.fatherName || ""
-  );
+  const dbFather = normalizeIdentityKey(student.normalizedFatherName || student.fatherName || "");
   return dbFull === normalized.identityFullName && dbFather === normalized.identityFatherName;
 }
 
@@ -61,12 +59,8 @@ function buildPublicCertificateData({
     fullName: certificate.fullNameSnapshot || fallbackFullName,
     courseName: certificate.courseNameSnapshot || fallbackCourseName,
     durationMonths:
-      certificate.durationMonthsSnapshot === undefined
-        ? null
-        : certificate.durationMonthsSnapshot,
-    skills: Array.isArray(certificate.skillsSnapshot)
-      ? [...certificate.skillsSnapshot]
-      : [],
+      certificate.durationMonthsSnapshot === undefined ? null : certificate.durationMonthsSnapshot,
+    skills: Array.isArray(certificate.skillsSnapshot) ? [...certificate.skillsSnapshot] : [],
     grade: certificate.grade || "",
     courseStartDate: certificate.courseStartDate ?? null,
     courseEndDate: certificate.courseEndDate ?? null,
@@ -116,18 +110,13 @@ export function createCertificateService({
         }
 
         if (context && typeof context === "object") {
-          const matchedCertificate = findMatchingCertificate(
-            context.certificates,
-            normalized
-          );
+          const matchedCertificate = findMatchingCertificate(context.certificates, normalized);
 
           if (matchedCertificate) {
             const fullName =
-              normalizeDisplayText(matchedCertificate.fullNameSnapshot) ||
-              normalized.fullName;
+              normalizeDisplayText(matchedCertificate.fullNameSnapshot) || normalized.fullName;
             const courseName =
-              normalizeDisplayText(matchedCertificate.courseNameSnapshot) ||
-              normalized.courseName;
+              normalizeDisplayText(matchedCertificate.courseNameSnapshot) || normalized.courseName;
 
             return {
               verified: true,

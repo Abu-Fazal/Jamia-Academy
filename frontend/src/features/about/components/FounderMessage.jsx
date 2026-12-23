@@ -1,6 +1,5 @@
 import React, { useRef, useState } from "react";
 
-import { motion } from "motion/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Quote, ImageOff } from "lucide-react";
@@ -37,7 +36,7 @@ const FounderMessage = ({ data }) => {
       : [];
 
   const scopeRef = useGSAPAnimation(
-    (scope) => {
+    () => {
       if (!sectionRef.current) return;
 
       if (prefersReducedMotion) {

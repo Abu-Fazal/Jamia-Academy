@@ -13,9 +13,7 @@ import { Course } from "../models/course.model.js";
 import { InstituteSettings } from "../models/institute-settings.model.js";
 import { Student } from "../models/student.model.js";
 import { getAdminAuthConfigStatus } from "./admin-auth.service.js";
-import {
-  normalizeIdentityKey,
-} from "../utils/normalize-student-data.js";
+import { normalizeIdentityKey } from "../utils/normalize-student-data.js";
 import { RateLimitHit } from "../../../shared/models/rate-limit-hit.model.js";
 
 export const CERTIFICATE_INDEX_MODELS = Object.freeze({

@@ -69,5 +69,4 @@ auditLogSchema.index(
 );
 auditLogSchema.index({ action: 1, createdAt: -1 }, { name: "idx_audit_log_action" });
 
-export const AuditLog =
-  mongoose.models.AuditLog || mongoose.model("AuditLog", auditLogSchema);
+export const AuditLog = mongoose.models.AuditLog || mongoose.model("AuditLog", auditLogSchema);

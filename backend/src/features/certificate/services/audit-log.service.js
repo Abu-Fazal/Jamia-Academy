@@ -54,18 +54,15 @@ function buildListFilter({ action, entityType, entityId, search } = {}) {
 }
 
 export function buildAuditContext(req = {}) {
-  const admin = typeof req.admin?.sub === "string" && req.admin.sub.trim().length > 0
-    ? req.admin.sub.trim()
-    : "unknown";
+  const admin =
+    typeof req.admin?.sub === "string" && req.admin.sub.trim().length > 0
+      ? req.admin.sub.trim()
+      : "unknown";
   const adminRole = typeof req.admin?.role === "string" ? req.admin.role : null;
   const ipAddress =
-    typeof req.ip === "string" && req.ip.length > 0
-      ? req.ip
-      : req.socket?.remoteAddress || null;
+    typeof req.ip === "string" && req.ip.length > 0 ? req.ip : req.socket?.remoteAddress || null;
   const userAgent =
-    typeof req.get === "function"
-      ? req.get("user-agent")
-      : req.headers?.["user-agent"] || null;
+    typeof req.get === "function" ? req.get("user-agent") : req.headers?.["user-agent"] || null;
 
   return {
     admin,
@@ -105,19 +102,14 @@ export function createAuditLogService({
             typeof context.admin === "string" && context.admin.trim().length > 0
               ? context.admin.trim()
               : "unknown",
-          adminRole:
-            typeof context.adminRole === "string" ? context.adminRole : null,
+          adminRole: typeof context.adminRole === "string" ? context.adminRole : null,
           action: action.trim(),
           entityType: entityType.trim(),
           entityId: entityId !== null && entityId !== undefined ? String(entityId) : null,
           before: before ?? null,
           after: after ?? null,
-          ipAddress:
-            typeof context.ipAddress === "string" ? context.ipAddress : null,
-          userAgent:
-            typeof context.userAgent === "string"
-              ? context.userAgent.slice(0, 500)
-              : null,
+          ipAddress: typeof context.ipAddress === "string" ? context.ipAddress : null,
+          userAgent: typeof context.userAgent === "string" ? context.userAgent.slice(0, 500) : null,
         });
 
         return toAuditLogResponse(

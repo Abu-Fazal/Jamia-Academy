@@ -13,6 +13,7 @@ import { createAdminAuthMiddleware } from "../../../shared/middleware/auth.middl
 import { createAdminAuthService } from "../services/admin-auth.service.js";
 import { validateAdminLoginInput } from "../validators/admin-auth.validation.js";
 import { validateUpdateSettingsInput } from "../validators/settings.validation.js";
+import { generateTotpCode, isValidTotpSecret } from "../utils/totp.js";
 
 const TEST_USERNAME = "jamia-admin";
 const TEST_PASSWORD = "StrongTestPassword!123";
@@ -24,6 +25,7 @@ const PASSWORD_HASH = `scrypt$${SALT.toString("base64url")}$${scryptSync(
   64
 ).toString("base64url")}`;
 
+const TEST_TOTP_SECRET = "JBSWY3DPEHPK3PXP";
 const TEST_ENV = Object.freeze({
   adminUsername: TEST_USERNAME,
   adminPasswordHash: PASSWORD_HASH,
@@ -63,8 +65,20 @@ describe("admin auth validation", () => {
       username: "jamia-admin",
       password: "secret",
     });
+    assert.deepEqual(
+      validateAdminLoginInput({ username: " jamia-admin ", password: "secret", totp: " 123456 " }),
+      { username: "jamia-admin", password: "secret", totp: "123456" }
+    );
 
     assert.throws(() => validateAdminLoginInput({ username: "admin" }), z.ZodError);
+    assert.throws(
+      () => validateAdminLoginInput({ username: "admin", password: "secret", totp: "12345" }),
+      z.ZodError
+    );
+    assert.throws(
+      () => validateAdminLoginInput({ username: "admin", password: "secret", totp: "abcdef" }),
+      z.ZodError
+    );
     assert.throws(
       () => validateAdminLoginInput({ username: "admin", password: "secret", role: "admin" }),
       z.ZodError
@@ -150,6 +164,46 @@ describe("admin auth service", () => {
     );
   });
 
+  it("supports optional TOTP two-factor authentication", async () => {
+    assert.equal(isValidTotpSecret(TEST_TOTP_SECRET), true);
+    assert.equal(isValidTotpSecret("short"), false);
+
+    const code = generateTotpCode(TEST_TOTP_SECRET);
+    const totpEnv = { ...TEST_ENV, adminTotpSecret: TEST_TOTP_SECRET };
+    const service = createAdminAuthService({ envConfig: totpEnv });
+
+    assert.deepEqual(service.getLoginConfig(), { totpRequired: true });
+
+    const loggedIn = await service.login({
+      username: TEST_USERNAME,
+      password: TEST_PASSWORD,
+      totp: code,
+    });
+    assert.equal(service.verifyToken(loggedIn.accessToken).role, "admin");
+
+    const currentCode = code;
+    await assertAppError(
+      () => service.login({ username: TEST_USERNAME, password: TEST_PASSWORD }),
+      { code: "INVALID_ADMIN_TOTP", statusCode: 401, messageIncludes: "Invalid authenticator" }
+    );
+    await assertAppError(
+      () =>
+        service.login({
+          username: TEST_USERNAME,
+          password: TEST_PASSWORD,
+          totp: currentCode === "000000" ? "111111" : "000000",
+        }),
+      { code: "INVALID_ADMIN_TOTP", statusCode: 401 }
+    );
+
+    const invalidTotpEnv = { ...TEST_ENV, adminTotpSecret: "not-valid-base32!" };
+    const invalidService = createAdminAuthService({ envConfig: invalidTotpEnv });
+    await assertAppError(
+      () => invalidService.login({ username: TEST_USERNAME, password: TEST_PASSWORD }),
+      { code: "ADMIN_AUTH_NOT_CONFIGURED", statusCode: 503 }
+    );
+  });
+
   it("returns 503 when admin auth configuration is missing or invalid", async () => {
     const cases = [
       {},
@@ -157,6 +211,7 @@ describe("admin auth service", () => {
       { ...TEST_ENV, adminPasswordHash: "plain-text-password" },
       { ...TEST_ENV, adminPasswordHash: "scrypt$bad$hash" },
       { ...TEST_ENV, adminJwtSecret: "too-short" },
+      { ...TEST_ENV, adminTotpSecret: "not-valid-base32!" },
     ];
 
     for (const envConfig of cases) {

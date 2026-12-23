@@ -1,43 +1,48 @@
-﻿{
-    "name":  "jamia-academy-backend",
-    "version":  "1.0.0",
-    "private":  true,
-    "description":  "Read-only certificate verification API for Jamia Academy",
-    "type":  "module",
-    "main":  "src/index.js",
-    "engines":  {
-                    "node":  "\u003e=20.19.0"
-                },
-    "scripts":  {
-                    "dev":  "node --watch src/index.js",
-                    "start":  "node src/index.js",
-                    "test":  "node --import ./tests/setup/test-env.js --test \"tests/**/*.test.js\" \"src/features/**/tests/*.test.js\"",
-                    "db:sync-indexes":  "node scripts/sync-indexes.js",
-                    "db:check-setup":  "node scripts/check-setup.js",
-                    "db:migrate-legacy-students":  "node scripts/migrate-legacy-students.js",
-                    "db:import-certificates":  "node scripts/import-certificates.js",
-                    "lint":  "eslint .",
-                    "format":  "prettier --write .",
-                    "format:check":  "prettier --check .",
-                    "db:backfill-identity":  "node scripts/backfill-student-identity.js"
-                },
-    "dependencies":  {
-                         "cors":  "^2.8.5",
-                         "dotenv":  "^16.4.7",
-                         "express":  "^4.21.2",
-                         "express-rate-limit":  "^7.5.0",
-                         "helmet":  "^8.0.0",
-                         "jsonwebtoken":  "^9.0.3",
-                         "mongoose":  "^9.13.6",
-                         "pino":  "^9.6.0",
-                         "pino-http":  "^10.4.0",
-                         "zod":  "^4.6.7"
-                     },
-    "devDependencies":  {
-                            "@eslint/js":  "^9.21.0",
-                            "eslint":  "^9.21.0",
-                            "globals":  "^15.15.0",
-                            "prettier":  "^3.5.3",
-                            "supertest":  "^7.0.0"
-                        }
+{
+  "name": "jamia-academy-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Certificate verification, issuance, and admin API for Jamia Academy",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "test": "node --import ./tests/setup/test-env.js --test \"tests/**/*.test.js\" \"src/features/**/tests/*.test.js\"",
+    "db:sync-indexes": "node scripts/sync-indexes.js",
+    "db:check-setup": "node scripts/check-setup.js",
+    "db:migrate-legacy-students": "node scripts/migrate-legacy-students.js",
+    "db:import-certificates": "node scripts/import-certificates.js",
+    "db:backup": "node scripts/backup-database.js",
+    "db:restore": "node scripts/restore-database.js",
+    "db:audit-data": "node scripts/audit-data.js",
+    "verify:deployment": "node scripts/verify-deployment.js",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:backfill-identity": "node scripts/backfill-student-identity.js"
+  },
+  "dependencies": {
+    "@sentry/node": "^11.29.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.6",
+    "pino": "^9.6.0",
+    "pino-http": "^10.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.21.0",
+    "eslint": "^9.21.0",
+    "globals": "^15.15.0",
+    "prettier": "^3.5.3",
+    "supertest": "^7.0.0"
+  }
 }

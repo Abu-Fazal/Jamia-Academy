@@ -74,11 +74,7 @@ export function createMongoRateLimitStore({
             {
               $set: {
                 count: {
-                  $cond: [
-                    { $gt: ["$resetAt", now] },
-                    { $add: [{ $ifNull: ["$count", 0] }, 1] },
-                    1,
-                  ],
+                  $cond: [{ $gt: ["$resetAt", now] }, { $add: [{ $ifNull: ["$count", 0] }, 1] }, 1],
                 },
                 resetAt: {
                   $cond: [{ $gt: ["$resetAt", now] }, "$resetAt", nextResetAt],
@@ -98,10 +94,9 @@ export function createMongoRateLimitStore({
       const storageKey = toKey(namespace, key);
       try {
         await connectDb();
-        await Model.updateOne(
-          { _id: storageKey, count: { $gt: 0 } },
-          [{ $set: { count: { $subtract: ["$count", 1] } } }]
-        );
+        await Model.updateOne({ _id: storageKey, count: { $gt: 0 } }, [
+          { $set: { count: { $subtract: ["$count", 1] } } },
+        ]);
       } catch {
         const existing = fallbackHits.get(storageKey);
         if (existing && existing.count > 0) {

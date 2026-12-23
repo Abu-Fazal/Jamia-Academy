@@ -9,16 +9,6 @@ const headingVariant = {
   },
 };
 
-const badgeVariant = {
-  hidden: { opacity: 0, y: 20, scale: 0.92 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: { duration: 0.5, ease: "easeOut" },
-  },
-};
-
 const headerContainerVariant = {
   hidden: {},
   visible: {

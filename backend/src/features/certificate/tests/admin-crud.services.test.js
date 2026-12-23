@@ -240,10 +240,7 @@ describe("course service", () => {
 });
 
 describe("student service", () => {
-  function createStudentHarness({
-    repository = {},
-    certificateRepository = {},
-  } = {}) {
+  function createStudentHarness({ repository = {}, certificateRepository = {} } = {}) {
     const state = { creates: [], updates: [], auditEvents: [] };
     const service = createStudentService({
       connectDb: async () => {},

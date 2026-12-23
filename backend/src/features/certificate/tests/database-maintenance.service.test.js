@@ -113,6 +113,8 @@ describe("admin auth config status", () => {
       passwordHashValid: true,
       jwtSecretConfigured: true,
       jwtSecretValid: true,
+      totpConfigured: false,
+      totpValid: true,
     });
 
     const serialized = JSON.stringify(status);
@@ -129,6 +131,8 @@ describe("admin auth config status", () => {
       passwordHashValid: false,
       jwtSecretConfigured: false,
       jwtSecretValid: false,
+      totpConfigured: false,
+      totpValid: true,
     });
 
     const invalidHash = getAdminAuthConfigStatus({
@@ -141,6 +145,14 @@ describe("admin auth config status", () => {
     assert.equal(invalidHash.passwordHashValid, false);
     assert.equal(invalidHash.jwtSecretConfigured, true);
     assert.equal(invalidHash.jwtSecretValid, false);
+
+    const invalidTotp = getAdminAuthConfigStatus({
+      ...VALID_ADMIN_ENV,
+      adminTotpSecret: "not-valid-base32!",
+    });
+    assert.equal(invalidTotp.configured, false);
+    assert.equal(invalidTotp.totpConfigured, true);
+    assert.equal(invalidTotp.totpValid, false);
   });
 });
 

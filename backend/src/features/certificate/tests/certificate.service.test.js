@@ -392,10 +392,7 @@ describe("certificate.service", () => {
 
     assert.equal(res.verified, true);
     assert.equal(res.data.certificate.registrationNo, "DL08/0036825");
-    assert.equal(
-      res.data.certificate.verificationBaseUrl,
-      "http://localhost:5173/certificate"
-    );
+    assert.equal(res.data.certificate.verificationBaseUrl, "http://localhost:5173/certificate");
   });
 
   it("ignores non-object canonical contexts and falls through to legacy checks", async () => {

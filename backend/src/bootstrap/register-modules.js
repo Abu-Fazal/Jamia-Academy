@@ -1,4 +1,8 @@
-import { getDatabaseHealth, measureDatabaseLatencyMs } from "../config/database.js";
+import {
+  connectToDatabase,
+  getDatabaseHealth,
+  measureDatabaseLatencyMs,
+} from "../config/database.js";
 import { createAdminCorsMiddleware, createCorsMiddleware } from "../config/cors.js";
 import { createAdminRouter } from "../features/certificate/admin.routes.js";
 import { createCertificateRouter } from "../features/certificate/certificate.routes.js";
@@ -23,6 +27,36 @@ export function registerModules(app, options = {}) {
       status: database.connected ? "ok" : "degraded",
       database: { ...database, latencyMs: databaseLatencyMs },
       uptimeSeconds: Math.round(process.uptime()),
+    });
+  });
+
+  app.get("/api/health/live", (req, res) => {
+    res.status(HTTP_STATUS.OK).json({
+      success: true,
+      status: "ok",
+      uptimeSeconds: Math.round(process.uptime()),
+      requestId: req.requestId,
+    });
+  });
+
+  app.get("/api/health/ready", async (req, res) => {
+    let database = getDatabaseHealth();
+    if (!database.connected) {
+      try {
+        await (options.connectDatabase || connectToDatabase)();
+        database = getDatabaseHealth();
+      } catch {
+        database = getDatabaseHealth();
+      }
+    }
+    const databaseLatencyMs = await measureDatabaseLatencyMs();
+    const ready = database.connected && databaseLatencyMs !== null;
+    res.status(ready ? HTTP_STATUS.OK : HTTP_STATUS.SERVICE_UNAVAILABLE).json({
+      success: ready,
+      status: ready ? "ready" : "not_ready",
+      database: { ...database, latencyMs: databaseLatencyMs },
+      uptimeSeconds: Math.round(process.uptime()),
+      requestId: req.requestId,
     });
   });
 

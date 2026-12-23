@@ -12,10 +12,7 @@ import {
 } from "../setup/test-database.js";
 
 describe("certificate verification integration", () => {
-  async function findVerificationCertificatesByIdentity({
-    identityFullName,
-    identityFatherName,
-  }) {
+  async function findVerificationCertificatesByIdentity({ identityFullName, identityFatherName }) {
     const matchesDemoStudent =
       identityFullName === "zaidahmad" && identityFatherName === "imranahmad";
     return {
@@ -178,10 +175,10 @@ describe("certificate verification integration", () => {
           .post("/api/v1/certificates/verify")
           .set("Origin", "http://localhost:5173")
           .send({
-          fullName: "Nonexistent Test User",
-          fatherName: "Nonexistent Father",
-          courseName: "Advanced Excel",
-        });
+            fullName: "Nonexistent Test User",
+            fatherName: "Nonexistent Father",
+            courseName: "Advanced Excel",
+          });
 
         assert.equal(res.status, 404);
         assert.equal(res.body.success, false);

@@ -28,7 +28,9 @@ async function main() {
   writeLine(process.stdout, "");
   writeLine(
     process.stdout,
-    apply ? "Identity backfill completed." : "Dry run complete. Re-run with --apply to update records."
+    apply
+      ? "Identity backfill completed."
+      : "Dry run complete. Re-run with --apply to update records."
   );
   process.exitCode = result.invalidStudents.length > 0 && apply ? 1 : 0;
 }

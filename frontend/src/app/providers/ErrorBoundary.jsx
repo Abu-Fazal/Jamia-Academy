@@ -1,4 +1,5 @@
 import { Component } from "react";
+import { captureClientException } from "../../config/sentry";
 
 const initialState = {
   error: null,
@@ -26,6 +27,9 @@ export default class ErrorBoundary extends Component {
     const { onError } = this.props;
 
     onError?.(error, errorInfo);
+    captureClientException(error, {
+      componentStack: errorInfo?.componentStack || "",
+    });
 
     if (import.meta.env.DEV) {
       console.error("Unhandled React error:", error, errorInfo);
