@@ -367,7 +367,7 @@ const Footer = () => {
 
             <a
               target="_blank"
-              href="https://abufazal.netlify.app/"
+              href="https://abufazal.com/"
               className="text-blue-500 hover:underline transition-all"
             >
               Abu Fazal
